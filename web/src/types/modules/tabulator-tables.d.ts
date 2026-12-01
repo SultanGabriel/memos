@@ -77,12 +77,16 @@ declare module "tabulator-tables" {
 
   export class TabulatorFull {
     constructor(element: HTMLElement, options: Options);
-    on(event: "tableBuilt" | "dataChanged" | "rangeEdited" | "clipboardPasted", handler: () => void): void;
+    on(
+      event: "tableBuilt" | "dataChanged" | "rangeEdited" | "clipboardPasted" | "historyUndo" | "historyRedo",
+      handler: () => void,
+    ): void;
     getSheetData(): unknown[][] | false;
     getColumns(): ColumnComponent[];
     getRanges(): RangeComponent[];
     getRows(): RowComponent[];
     getHistoryUndoSize(): number;
+    getHistoryRedoSize(): number;
     undo(): boolean;
     redo(): boolean;
     print(): void;

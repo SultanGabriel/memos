@@ -1,5 +1,5 @@
 import { ChevronDownIcon, DownloadIcon, PaletteIcon, PrinterIcon, Redo2Icon, Undo2Icon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { MouseEventHandler, ReactNode } from "react";
 import SidebarSection from "@/components/AppSidebar/SidebarSection";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,21 +24,30 @@ export type DataSheetDownload = "csv" | "json" | "xlsx";
 interface ToolbarProps {
   canUndo: boolean;
   canRedo: boolean;
+  onActionMouseDown: MouseEventHandler<HTMLElement>;
   onUndo: () => void;
   onRedo: () => void;
 }
 
-export function DataSheetToolbar({ canUndo, canRedo, onUndo, onRedo }: ToolbarProps) {
+export function DataSheetToolbar({ canUndo, canRedo, onActionMouseDown, onUndo, onRedo }: ToolbarProps) {
   return (
     <div role="group" aria-label="Grid editing" className="flex items-center gap-1">
       <Tooltip>
-        <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Undo" disabled={!canUndo} onClick={onUndo} />}>
+        <TooltipTrigger
+          render={
+            <Button variant="ghost" size="icon-sm" aria-label="Undo" disabled={!canUndo} onMouseDown={onActionMouseDown} onClick={onUndo} />
+          }
+        >
           <Undo2Icon />
         </TooltipTrigger>
         <TooltipContent>Undo</TooltipContent>
       </Tooltip>
       <Tooltip>
-        <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Redo" disabled={!canRedo} onClick={onRedo} />}>
+        <TooltipTrigger
+          render={
+            <Button variant="ghost" size="icon-sm" aria-label="Redo" disabled={!canRedo} onMouseDown={onActionMouseDown} onClick={onRedo} />
+          }
+        >
           <Redo2Icon />
         </TooltipTrigger>
         <TooltipContent>Redo</TooltipContent>

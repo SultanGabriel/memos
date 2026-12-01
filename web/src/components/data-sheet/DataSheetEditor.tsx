@@ -16,20 +16,11 @@ import { DataSheetActions, type DataSheetDownload, type DataSheetTheme, DataShee
 import "./data-sheet.css";
 
 const THEME_KEY = "memos-data-sheet-theme";
-const HISTORY_LIMIT = 25;
 
 type GridCommand =
   | { type: "insertRow" | "insertColumn"; at: number }
   | { type: "deleteRows" | "deleteColumns"; indices: number[] }
   | { type: "clear"; range?: RangeComponent; cell: CellComponent };
-
-interface HistoryEntry {
-  before: DataSheetDocumentV1;
-  after: DataSheetDocumentV1;
-  generation: number;
-  nativeBefore: number;
-  nativeAfter: number;
-}
 
 interface EditorActions {
   undo: () => void;
@@ -60,7 +51,7 @@ export function DataSheetEditor({ initialDocument, title, metadata, management, 
   const { tableSidebarHost } = useAppSidebar();
   const wrapper = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
-  const initial = useRef(initialDocument);
+  const currentDocument = useRef(initialDocument);
   const actions = useRef<EditorActions>(null);
   const latest = useRef({ title, onChange });
   const [theme, setTheme] = useState(readTheme);
@@ -81,99 +72,57 @@ export function DataSheetEditor({ initialDocument, title, metadata, management, 
     let table: TabulatorFull;
     let releaseGrid: (() => void) | undefined;
     let changeScheduled = false;
-    let applyingHistory = false;
     let generation = 0;
-    let nativePosition = 0;
     let csvExport = false;
-    let current = initial.current;
-    const undoStack: HistoryEntry[] = [];
-    const redoStack: HistoryEntry[] = [];
 
     function updateControls() {
       setControls({
         ready: built,
-        canUndo: undoStack.length > 0,
-        canRedo: redoStack.length > 0,
+        canUndo: built && table.getHistoryUndoSize() > 0,
+        canRedo: built && table.getHistoryRedoSize() > 0,
       });
     }
 
-    function snapshot() {
-      const data = table.getSheetData();
-      return data ? fromSpreadsheet(data, current.rowCount, current.columnCount) : current;
-    }
-
-    function publish() {
-      updateControls();
-      latest.current.onChange(current);
-    }
-
-    function record(next: DataSheetDocumentV1, nativeAfter: number) {
-      if (JSON.stringify(next) === JSON.stringify(current)) {
-        nativePosition = nativeAfter;
-        return;
-      }
-      undoStack.push({ before: current, after: next, generation, nativeBefore: nativePosition, nativeAfter });
-      if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
-      redoStack.length = 0;
-      nativePosition = nativeAfter;
-      current = next;
-      publish();
+    function publish(next: DataSheetDocumentV1) {
+      currentDocument.current = next;
+      latest.current.onChange(next);
     }
 
     function collectChanges() {
       changeScheduled = false;
-      if (!disposed && built && !applyingHistory) record(snapshot(), table.getHistoryUndoSize());
+      if (disposed || !built) return;
+      const data = table.getSheetData();
+      if (data) {
+        const current = currentDocument.current;
+        const next = fromSpreadsheet(data, current.rowCount, current.columnCount);
+        if (JSON.stringify(next) !== JSON.stringify(current)) publish(next);
+      }
+      updateControls();
     }
 
     function onGridChange() {
-      if (!built || disposed || applyingHistory || changeScheduled) return;
+      if (!built || disposed || changeScheduled) return;
       changeScheduled = true;
       queueMicrotask(() => {
         if (changeScheduled) collectChanges();
       });
     }
 
-    function rebuildGrid(focusGrid = host?.contains(document.activeElement) ?? false) {
+    function rebuildGrid() {
       generation++;
-      nativePosition = 0;
       built = false;
       actions.current = null;
       releaseGrid?.();
-      createGrid(focusGrid);
+      createGrid(true);
     }
 
     function runHistory(direction: "undo" | "redo") {
       if (!built) return;
-      if (changeScheduled) collectChanges();
-      const source = direction === "undo" ? undoStack : redoStack;
-      const destination = direction === "undo" ? redoStack : undoStack;
-      const entry = source.pop();
-      if (!entry) return;
-
-      const target = direction === "undo" ? entry.before : entry.after;
-      const start = direction === "undo" ? entry.nativeAfter : entry.nativeBefore;
-      const end = direction === "undo" ? entry.nativeBefore : entry.nativeAfter;
-      let restored = false;
-      // Use Tabulator history while its cells are still mounted. A resize
-      // replaces those components, so older steps restore their document snapshots.
-      if (entry.generation === generation && nativePosition === start && end !== start) {
-        applyingHistory = true;
-        try {
-          for (let step = 0; step < Math.abs(end - start); step++) {
-            if (!table[direction]()) break;
-          }
-          restored = table.getHistoryUndoSize() === end && JSON.stringify(snapshot()) === JSON.stringify(target);
-        } catch {
-          // A native range can lose its component after the selection changes.
-        } finally {
-          applyingHistory = false;
-        }
+      if (direction === "undo") {
+        if (table.getHistoryUndoSize() > 0) table.undo();
+      } else if (table.getHistoryRedoSize() > 0) {
+        table.redo();
       }
-      current = target;
-      destination.push(entry);
-      if (restored) nativePosition = end;
-      else rebuildGrid();
-      publish();
     }
 
     function run(command: GridCommand) {
@@ -187,6 +136,7 @@ export function DataSheetEditor({ initialDocument, title, metadata, management, 
         return;
       }
 
+      const current = currentDocument.current;
       const { data } = toSpreadsheet(current);
       let { rowCount, columnCount } = current;
       switch (command.type) {
@@ -222,8 +172,8 @@ export function DataSheetEditor({ initialDocument, title, metadata, management, 
         }
       }
       const next = fromSpreadsheet(data, rowCount, columnCount);
-      record(next, nativePosition);
-      rebuildGrid(true);
+      publish(next);
+      rebuildGrid();
       updateControls();
     }
 
@@ -233,6 +183,7 @@ export function DataSheetEditor({ initialDocument, title, metadata, management, 
 
     function contextMenu(_event: MouseEvent, cell?: CellComponent) {
       if (!built || !cell) return [];
+      const current = currentDocument.current;
       const menuGeneration = generation;
       const apply = (command: GridCommand) => {
         // Let Tabulator close its popup before replacing its grid.
@@ -302,7 +253,7 @@ export function DataSheetEditor({ initialDocument, title, metadata, management, 
         renderHorizontal: "virtual",
         popupContainer: popup,
         spreadsheet: true,
-        spreadsheetSheets: [toSpreadsheet(current)],
+        spreadsheetSheets: [toSpreadsheet(currentDocument.current)],
         spreadsheetColumnDefinition: {
           editor: "input",
           formatter: "plaintext",
@@ -350,7 +301,6 @@ export function DataSheetEditor({ initialDocument, title, metadata, management, 
         }
         instanceBuilt = true;
         built = true;
-        nativePosition = instance.getHistoryUndoSize();
         actions.current = {
           undo: () => runHistory("undo"),
           redo: () => runHistory("redo"),
@@ -358,7 +308,7 @@ export function DataSheetEditor({ initialDocument, title, metadata, management, 
             if (changeScheduled) collectChanges();
             const name = latest.current.title.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_") || "table";
             if (format === "xlsx") {
-              const data = current.data;
+              const data = currentDocument.current.data;
               const { utils, writeFile } = await import("xlsx");
               const workbook = utils.book_new();
               utils.book_append_sheet(workbook, utils.aoa_to_sheet(data), "Table");
@@ -367,7 +317,7 @@ export function DataSheetEditor({ initialDocument, title, metadata, management, 
             }
             csvExport = format === "csv";
             try {
-              table.download(format, `${name}.${format}`, { bom: csvExport }, () => table.getRows().slice(0, current.data.length));
+              table.download(format, `${name}.${format}`, { bom: csvExport }, () => table.getRows().slice(0, currentDocument.current.data.length));
             } finally {
               csvExport = false;
             }
@@ -383,6 +333,8 @@ export function DataSheetEditor({ initialDocument, title, metadata, management, 
       instance.on("dataChanged", handleGridChange);
       instance.on("rangeEdited", handleGridChange);
       instance.on("clipboardPasted", handleGridChange);
+      instance.on("historyUndo", handleGridChange);
+      instance.on("historyRedo", handleGridChange);
       element.addEventListener("keydown", onShortcut, true);
 
       releaseGrid = () => {
@@ -434,6 +386,10 @@ export function DataSheetEditor({ initialDocument, title, metadata, management, 
         <DataSheetToolbar
           canUndo={controls.ready && controls.canUndo}
           canRedo={controls.ready && controls.canRedo}
+          onActionMouseDown={(event) => {
+            const focused = document.activeElement;
+            if (!(focused instanceof HTMLInputElement) && container.current?.contains(focused)) event.preventDefault();
+          }}
           onUndo={() => actions.current?.undo()}
           onRedo={() => actions.current?.redo()}
         />

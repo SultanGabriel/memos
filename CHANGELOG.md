@@ -27,7 +27,7 @@ This fork adds **Tables**, a standalone spreadsheet editor for inventories, expe
 | Insert columns | Right-click a cell and choose **Add column left** or **Add column right**. |
 | Delete rows or columns | Right-click a cell or selected range and choose **Delete selected row(s)** or **Delete selected column(s)**. Each table keeps at least one row and one column. |
 | Clear cells | Right-click a cell or selected range and choose **Clear selected cells**. |
-| Undo or redo | Use the **Undo** and **Redo** buttons above the grid. History lasts for the current editing session. |
+| Undo or redo | Use the **Undo** and **Redo** buttons above the grid. Cell edit history resets when you add or delete rows or columns, or reopen the table. |
 | Autosave | Pause after editing. The sidebar status shows when changes are saved. |
 | Save or retry immediately | Select **Save** beside the status, or **Retry save** after a failed save. If another session saved a newer version, **Reload table** opens that version. |
 | Export CSV, JSON, or Excel | Open **Download** under **Table actions** and choose **CSV**, **JSON**, or **XLSX**. |
@@ -43,6 +43,7 @@ Tables are available on SQLite, MySQL, and PostgreSQL.
 - More themes based on terminal colors, i'll provide colors, app wide
 - memos sidebar, add a way to make it small practically collapse, also make the browse home and explrore select show by default in the bar too not only in the dropdown when clicking that main element there 
 - memos memo better tree mode for tags, like atleast sort by cound and a way to have them auto expanded
+- fixme adapt git tags: use the memos version but add a -sultan or some thing at the end sultan-enhancements instead of our own shit
 
 ## v0.1.0 — 2026-10-14
 
