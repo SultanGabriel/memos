@@ -12,11 +12,15 @@ declare module "tabulator-tables" {
   }
 
   export interface RowComponent {
+    getIndex(): number;
     getPosition(): number | false;
+    _getSelf(): { height: number; setHeight(height: number): void };
   }
 
   export interface ColumnComponent {
     getField(): string;
+    getWidth(): number;
+    setWidth(width: number): void;
   }
 
   export interface RangeComponent {
@@ -41,17 +45,25 @@ declare module "tabulator-tables" {
       editor: "input";
       formatter: "plaintext";
       formatterPrint: "plaintext";
+      resizable: boolean;
+      minWidth: number;
+      maxWidth: number;
       accessorDownload: (value: unknown) => unknown;
       contextMenu: (event: MouseEvent, cell: CellComponent) => MenuItem[];
+      headerContextMenu: (event: MouseEvent, column: ColumnComponent) => MenuItem[];
     };
     rowHeader: {
       formatter: "rownum";
       headerSort: boolean;
       frozen: boolean;
       width: number;
+      resizable: boolean;
       download: boolean;
       print: boolean;
+      contextMenu: (event: MouseEvent, cell: CellComponent) => MenuItem[];
     };
+    resizableRows: boolean;
+    rowFormatter: (row: RowComponent) => void;
     selectableRange: number;
     selectableRangeRows: boolean;
     selectableRangeColumns: boolean;
@@ -81,6 +93,8 @@ declare module "tabulator-tables" {
       event: "tableBuilt" | "dataChanged" | "rangeEdited" | "clipboardPasted" | "historyUndo" | "historyRedo",
       handler: () => void,
     ): void;
+    on(event: "columnResized", handler: (column: ColumnComponent) => void): void;
+    on(event: "rowResizing" | "rowResized", handler: (row: RowComponent) => void): void;
     getSheetData(): unknown[][] | false;
     getColumns(): ColumnComponent[];
     getRanges(): RangeComponent[];

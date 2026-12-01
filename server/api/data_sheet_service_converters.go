@@ -3,6 +3,8 @@ package api
 import (
 	"bytes"
 	"encoding/json"
+	"math"
+	"strconv"
 	"strings"
 
 	"github.com/pkg/errors"
@@ -23,10 +25,63 @@ const (
 )
 
 type dataSheetDocumentV1 struct {
-	Version     int     `json:"version"`
-	RowCount    int     `json:"rowCount"`
-	ColumnCount int     `json:"columnCount"`
-	Data        [][]any `json:"data"`
+	Version     int              `json:"version"`
+	RowCount    int              `json:"rowCount"`
+	ColumnCount int              `json:"columnCount"`
+	Data        [][]any          `json:"data"`
+	Layout      *dataSheetLayout `json:"layout,omitempty"`
+}
+
+type dataSheetLayout struct {
+	ColumnWidths map[string]int `json:"columnWidths,omitempty"`
+	RowHeights   map[string]int `json:"rowHeights,omitempty"`
+}
+
+func readDataSheetLayout(value *structpb.Value, rowCount, columnCount int) (*dataSheetLayout, error) {
+	if value == nil {
+		return nil, nil
+	}
+	object := value.GetStructValue()
+	if object == nil {
+		return nil, errors.New("table layout must be an object")
+	}
+	layout := &dataSheetLayout{}
+	for field, overrides := range object.GetFields() {
+		var destination *map[string]int
+		var count, minSize, maxSize int
+		switch field {
+		case "columnWidths":
+			destination, count, minSize, maxSize = &layout.ColumnWidths, columnCount, 40, 1000
+		case "rowHeights":
+			destination, count, minSize, maxSize = &layout.RowHeights, rowCount, 20, 500
+		default:
+			return nil, errors.Errorf("unsupported table layout field %q", field)
+		}
+		sizes := overrides.GetStructValue()
+		if sizes == nil {
+			return nil, errors.Errorf("%s must be an object", field)
+		}
+		if len(sizes.GetFields()) == 0 {
+			continue
+		}
+		parsed := make(map[string]int, len(sizes.GetFields()))
+		for key, size := range sizes.GetFields() {
+			index, err := strconv.Atoi(key)
+			if err != nil || index < 0 || index >= count || strconv.Itoa(index) != key {
+				return nil, errors.Errorf("invalid %s index %q", field, key)
+			}
+			pixels := size.GetNumberValue()
+			if !(pixels >= float64(minSize) && pixels <= float64(maxSize)) || math.Trunc(pixels) != pixels {
+				return nil, errors.Errorf("%s must contain integer sizes from %d to %d pixels", field, minSize, maxSize)
+			}
+			parsed[key] = int(pixels)
+		}
+		*destination = parsed
+	}
+	if len(layout.ColumnWidths) == 0 && len(layout.RowHeights) == 0 {
+		return nil, nil
+	}
+	return layout, nil
 }
 
 func normalizeDataSheetDocument(document *structpb.Struct) (json.RawMessage, error) {
@@ -53,6 +108,10 @@ func normalizeDataSheetDocument(document *structpb.Struct) (json.RawMessage, err
 	}
 	if doc.Data == nil || len(doc.Data) > doc.RowCount {
 		return nil, errors.New("data must be an array within the grid dimensions")
+	}
+	doc.Layout, err = readDataSheetLayout(document.GetFields()["layout"], doc.RowCount, doc.ColumnCount)
+	if err != nil {
+		return nil, err
 	}
 
 	nonEmpty := 0

@@ -25,6 +25,8 @@ This fork adds **Tables**, a standalone spreadsheet editor for inventories, expe
 | Fill neighboring cells | Select a cell or range, then drag the fill handle to repeat the selected values into adjacent cells. |
 | Insert rows | Right-click a cell and choose **Add row above** or **Add row below**. |
 | Insert columns | Right-click a cell and choose **Add column left** or **Add column right**. |
+| Resize columns | Drag a column edge or use **Resize column** in the right-click menu. Start on a selected column to give every selected column the same width. |
+| Resize rows | Drag a row’s bottom edge or use **Resize row** in the right-click menu. Start on a selected row to give every selected row the same height. |
 | Delete rows or columns | Right-click a cell or selected range and choose **Delete selected row(s)** or **Delete selected column(s)**. Each table keeps at least one row and one column. |
 | Clear cells | Right-click a cell or selected range and choose **Clear selected cells**. |
 | Undo or redo | Use the **Undo** and **Redo** buttons above the grid. Cell edit history resets when you add or delete rows or columns, or reopen the table. |
@@ -76,9 +78,10 @@ white = "#ffffff"
 
 and will have to be converted to proper style files that memos can use and we can provide here
 
-- memos sidebar, add a way to make it small practically collapse, also make the browse home and explrore select show by default in the bar too not only in the dropdown when clicking that main element there 
+- memos sidebar, add a way to make it small practically collapse, also make the browse home and explrore select show by default in the bar too not only in the dropdown when clicking that main element there as well as the spaces thingy
 - memos memo better tree mode for tags, like atleast sort by cound and a way to have them auto expanded
 - fixme adapt git tags: use the memos version but add a -sultan or some thing at the end sultan-enhancements instead of our own shit
+- add sultan enhanced p tag atleast or thing at the bottom of expanded sidebar :)
 
 ## v0.1.0 — 2026-10-14
 

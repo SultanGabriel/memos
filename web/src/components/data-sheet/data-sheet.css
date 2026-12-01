@@ -45,6 +45,19 @@
   padding: 3px 5px;
 }
 
+.data-sheet-editor .tabulator .tabulator-row .tabulator-row-resize-handle:not(.prev) {
+  z-index: 12;
+  cursor: ns-resize;
+}
+
+.data-sheet-editor .tabulator .tabulator-row .tabulator-row-resize-handle:not(.prev):hover {
+  box-shadow: inset 0 -2px var(--sheet-selection);
+}
+
+.data-sheet-editor .tabulator .tabulator-tableholder .tabulator-range-overlay {
+  z-index: 13;
+}
+
 .data-sheet-editor .tabulator .tabulator-row .tabulator-cell.tabulator-editing input {
   background: var(--sheet-background);
   color: var(--sheet-text);
