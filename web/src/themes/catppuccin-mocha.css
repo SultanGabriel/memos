@@ -1,0 +1,45 @@
+/* Palette: __SX__AgentBrief/TerminalThemes/catppuccin-mocha.toml */
+:root {
+  --background: #1e1e2e;
+  --foreground: #cdd6f4;
+  --card: color-mix(in srgb, #45475a 88%, #585b70);
+  --card-foreground: var(--foreground);
+  --popover: color-mix(in srgb, #45475a 72%, #585b70);
+  --popover-foreground: var(--foreground);
+  --primary: #89b4fa;
+  --primary-foreground: var(--background);
+  --secondary: #45475a;
+  --secondary-foreground: var(--foreground);
+  --muted: #45475a;
+  --muted-foreground: color-mix(in srgb, var(--foreground) 72%, #585b70);
+  --accent: #353748;
+  --accent-foreground: #cdd6f4;
+  --destructive: #f38ba8;
+  --destructive-foreground: var(--background);
+  --success: #a6e3a1;
+  --success-foreground: var(--background);
+  --warning: #f9e2af;
+  --warning-foreground: var(--background);
+  --border: color-mix(in srgb, #585b70 78%, var(--foreground));
+  --input: color-mix(in srgb, #585b70 62%, var(--foreground));
+  --ring: var(--primary);
+  --overlay: #45475a;
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --shadow-xs: 0 1px 3px color-mix(in srgb, var(--overlay) 35%, transparent);
+  --shadow-sm: 0 1px 3px color-mix(in srgb, var(--overlay) 50%, transparent);
+  --shadow: var(--shadow-sm);
+  --shadow-md: 0 2px 6px color-mix(in srgb, var(--overlay) 55%, transparent);
+  --shadow-lg: 0 4px 10px color-mix(in srgb, var(--overlay) 60%, transparent);
+  --shadow-xl: 0 8px 16px color-mix(in srgb, var(--overlay) 65%, transparent);
+  --shadow-2xl: 0 12px 32px color-mix(in srgb, var(--overlay) 70%, transparent);
+  --shadow-float: var(--shadow-sm), var(--shadow-xl);
+}
+
+::selection {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+

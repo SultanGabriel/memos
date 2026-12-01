@@ -1,0 +1,45 @@
+/* Palette: __SX__AgentBrief/TerminalThemes/night-owl-dark.toml */
+:root {
+  --background: #011627;
+  --foreground: #cccccc;
+  --card: color-mix(in srgb, #011627 88%, #575656);
+  --card-foreground: var(--foreground);
+  --popover: color-mix(in srgb, #011627 72%, #575656);
+  --popover-foreground: var(--foreground);
+  --primary: #82aaff;
+  --primary-foreground: var(--background);
+  --secondary: #011627;
+  --secondary-foreground: var(--foreground);
+  --muted: #011627;
+  --muted-foreground: color-mix(in srgb, var(--foreground) 72%, #575656);
+  --accent: #093b5e;
+  --accent-foreground: #cccccc;
+  --destructive: #ef5350;
+  --destructive-foreground: var(--background);
+  --success: #22da6e;
+  --success-foreground: var(--background);
+  --warning: #c5e478;
+  --warning-foreground: var(--background);
+  --border: color-mix(in srgb, #575656 78%, var(--foreground));
+  --input: color-mix(in srgb, #575656 62%, var(--foreground));
+  --ring: var(--primary);
+  --overlay: #011627;
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --shadow-xs: 0 1px 3px color-mix(in srgb, var(--overlay) 35%, transparent);
+  --shadow-sm: 0 1px 3px color-mix(in srgb, var(--overlay) 50%, transparent);
+  --shadow: var(--shadow-sm);
+  --shadow-md: 0 2px 6px color-mix(in srgb, var(--overlay) 55%, transparent);
+  --shadow-lg: 0 4px 10px color-mix(in srgb, var(--overlay) 60%, transparent);
+  --shadow-xl: 0 8px 16px color-mix(in srgb, var(--overlay) 65%, transparent);
+  --shadow-2xl: 0 12px 32px color-mix(in srgb, var(--overlay) 70%, transparent);
+  --shadow-float: var(--shadow-sm), var(--shadow-xl);
+}
+
+::selection {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+

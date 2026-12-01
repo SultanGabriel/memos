@@ -1,0 +1,45 @@
+/* Palette: __SX__AgentBrief/TerminalThemes/zenbones-forestbones-dark.toml */
+:root {
+  --background: #2c343a;
+  --foreground: #e7dcc4;
+  --card: color-mix(in srgb, #2c343a 88%, #45525c);
+  --card-foreground: var(--foreground);
+  --popover: color-mix(in srgb, #2c343a 72%, #45525c);
+  --popover-foreground: var(--foreground);
+  --primary: #7fbcb4;
+  --primary-foreground: var(--background);
+  --secondary: #2c343a;
+  --secondary-foreground: var(--foreground);
+  --muted: #2c343a;
+  --muted-foreground: color-mix(in srgb, var(--foreground) 72%, #45525c);
+  --accent: #615b51;
+  --accent-foreground: #e7dcc4;
+  --destructive: #e67c7f;
+  --destructive-foreground: var(--background);
+  --success: #a9c181;
+  --success-foreground: var(--background);
+  --warning: #ddbd7f;
+  --warning-foreground: var(--background);
+  --border: color-mix(in srgb, #45525c 78%, var(--foreground));
+  --input: color-mix(in srgb, #45525c 62%, var(--foreground));
+  --ring: var(--primary);
+  --overlay: #2c343a;
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --shadow-xs: 0 1px 3px color-mix(in srgb, var(--overlay) 35%, transparent);
+  --shadow-sm: 0 1px 3px color-mix(in srgb, var(--overlay) 50%, transparent);
+  --shadow: var(--shadow-sm);
+  --shadow-md: 0 2px 6px color-mix(in srgb, var(--overlay) 55%, transparent);
+  --shadow-lg: 0 4px 10px color-mix(in srgb, var(--overlay) 60%, transparent);
+  --shadow-xl: 0 8px 16px color-mix(in srgb, var(--overlay) 65%, transparent);
+  --shadow-2xl: 0 12px 32px color-mix(in srgb, var(--overlay) 70%, transparent);
+  --shadow-float: var(--shadow-sm), var(--shadow-xl);
+}
+
+::selection {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+

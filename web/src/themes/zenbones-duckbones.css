@@ -1,0 +1,45 @@
+/* Palette: __SX__AgentBrief/TerminalThemes/zenbones-duckbones.toml */
+:root {
+  --background: #0e101a;
+  --foreground: #ebefc0;
+  --card: color-mix(in srgb, #0e101a 88%, #2b2f46);
+  --card-foreground: var(--foreground);
+  --popover: color-mix(in srgb, #0e101a 72%, #2b2f46);
+  --popover-foreground: var(--foreground);
+  --primary: #00a3cb;
+  --primary-foreground: var(--background);
+  --secondary: #0e101a;
+  --secondary-foreground: var(--foreground);
+  --muted: #0e101a;
+  --muted-foreground: color-mix(in srgb, var(--foreground) 72%, #2b2f46);
+  --accent: #37382d;
+  --accent-foreground: #ebefc0;
+  --destructive: #e03600;
+  --destructive-foreground: var(--background);
+  --success: #5dcd97;
+  --success-foreground: var(--background);
+  --warning: #e39500;
+  --warning-foreground: var(--background);
+  --border: color-mix(in srgb, #2b2f46 78%, var(--foreground));
+  --input: color-mix(in srgb, #2b2f46 62%, var(--foreground));
+  --ring: var(--primary);
+  --overlay: #0e101a;
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --shadow-xs: 0 1px 3px color-mix(in srgb, var(--overlay) 35%, transparent);
+  --shadow-sm: 0 1px 3px color-mix(in srgb, var(--overlay) 50%, transparent);
+  --shadow: var(--shadow-sm);
+  --shadow-md: 0 2px 6px color-mix(in srgb, var(--overlay) 55%, transparent);
+  --shadow-lg: 0 4px 10px color-mix(in srgb, var(--overlay) 60%, transparent);
+  --shadow-xl: 0 8px 16px color-mix(in srgb, var(--overlay) 65%, transparent);
+  --shadow-2xl: 0 12px 32px color-mix(in srgb, var(--overlay) 70%, transparent);
+  --shadow-float: var(--shadow-sm), var(--shadow-xl);
+}
+
+::selection {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
