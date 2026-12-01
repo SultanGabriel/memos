@@ -40,7 +40,42 @@ Each table has one sheet and starts with 100 rows and 26 columns. Cells can hold
 Tables are available on SQLite, MySQL, and PostgreSQL.
 
 #### PLANNED
-- More themes based on terminal colors, i'll provide colors, app wide
+- More themes based on terminal colors, i'll provide colors, app wide, they shall be in __SX__AgentBrief under TerminalThemes as following
+  -         
+[colors.primary]
+foreground = "#bfbdb6"
+background = "#0b0e14"
+
+[colors.cursor]
+text = "#0b0e14"
+cursor = "#bfbdb6"
+
+[colors.selection]
+text = "#bfbdb6"
+background = "#1b3a5b"
+
+[colors.normal]
+black = "#1e232b"
+red = "#ea6c73"
+green = "#7fd962"
+yellow = "#f9af4f"
+blue = "#53bdfa"
+magenta = "#cda1fa"
+cyan = "#90e1c6"
+white = "#c7c7c7"
+
+[colors.bright]
+black = "#686868"
+red = "#f07178"
+green = "#aad94c"
+yellow = "#ffb454"
+blue = "#59c2ff"
+magenta = "#d2a6ff"
+cyan = "#95e6cb"
+white = "#ffffff"
+
+and will have to be converted to proper style files that memos can use and we can provide here
+
 - memos sidebar, add a way to make it small practically collapse, also make the browse home and explrore select show by default in the bar too not only in the dropdown when clicking that main element there 
 - memos memo better tree mode for tags, like atleast sort by cound and a way to have them auto expanded
 - fixme adapt git tags: use the memos version but add a -sultan or some thing at the end sultan-enhancements instead of our own shit
