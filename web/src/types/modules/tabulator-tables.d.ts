@@ -48,7 +48,6 @@ declare module "tabulator-tables" {
       resizable: boolean;
       minWidth: number;
       maxWidth: number;
-      accessorDownload: (value: unknown) => unknown;
       contextMenu: (event: MouseEvent, cell: CellComponent) => MenuItem[];
       headerContextMenu: (event: MouseEvent, column: ColumnComponent) => MenuItem[];
     };
@@ -84,7 +83,6 @@ declare module "tabulator-tables" {
     printStyled: boolean;
     printRowRange: "active";
     printConfig: { rowHeaders: boolean };
-    downloadConfig: { rowHeaders: boolean };
   }
 
   export class TabulatorFull {
@@ -104,7 +102,6 @@ declare module "tabulator-tables" {
     undo(): boolean;
     redo(): boolean;
     print(): void;
-    download(type: "csv" | "json", filename: string, options: object, range: () => RowComponent[]): void;
     destroy(): void;
   }
 }

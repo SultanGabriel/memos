@@ -64,6 +64,23 @@ function readTheme(): DataSheetTheme {
   return "system";
 }
 
+function downloadTableData(content: string, mimeType: string, filename: string) {
+  const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function tableDataToCSV(data: DataSheetCell[][]): string {
+  return data
+    .map((row) => row.map((cell) => (typeof cell === "string" ? `"${cell.replaceAll('"', '""')}"` : String(cell ?? ""))).join(","))
+    .join("\r\n");
+}
+
 export function DataSheetEditor({ initialDocument, title, metadata, management, onChange }: Props) {
   const { tableSidebarHost } = useAppSidebar();
   const wrapper = useRef<HTMLDivElement>(null);
@@ -92,7 +109,6 @@ export function DataSheetEditor({ initialDocument, title, metadata, management, 
     let releaseGrid: (() => void) | undefined;
     let changeScheduled = false;
     let generation = 0;
-    let csvExport = false;
     const defaultColumnWidths = new Map<string, number>();
     const defaultRowHeights = new Map<number, number>();
 
@@ -379,11 +395,6 @@ export function DataSheetEditor({ initialDocument, title, metadata, management, 
           resizable: true,
           minWidth: COLUMN_WIDTH_LIMITS.min,
           maxWidth: COLUMN_WIDTH_LIMITS.max,
-          accessorDownload: (value) => {
-            // Keep CSV text inert when an external spreadsheet opens the file.
-            if (csvExport && typeof value === "string" && /^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/u.test(value)) return `'${value}`;
-            return value;
-          },
         },
         rowHeader: {
           formatter: "rownum",
@@ -418,7 +429,6 @@ export function DataSheetEditor({ initialDocument, title, metadata, management, 
         clipboardCopyConfig: { rowHeaders: false, columnHeaders: false },
         clipboardPasteParser: "range",
         clipboardPasteAction: "range",
-        downloadConfig: { rowHeaders: false },
         printAsHtml: true,
         printStyled: false,
         printHeader: () => {
@@ -450,19 +460,23 @@ export function DataSheetEditor({ initialDocument, title, metadata, management, 
           async download(format) {
             if (changeScheduled) collectChanges();
             const name = latest.current.title.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_") || "table";
+            const data = currentDocument.current.data;
+            const filename = `${name}.${format}`;
             if (format === "xlsx") {
-              const data = currentDocument.current.data;
               const { utils, writeFile } = await import("xlsx");
               const workbook = utils.book_new();
-              utils.book_append_sheet(workbook, utils.aoa_to_sheet(data), "Table");
-              writeFile(workbook, `${name}.xlsx`);
-              return;
-            }
-            csvExport = format === "csv";
-            try {
-              table.download(format, `${name}.${format}`, { bom: csvExport }, () => table.getRows().slice(0, currentDocument.current.data.length));
-            } finally {
-              csvExport = false;
+              const sheet = utils.aoa_to_sheet(data, { sheetStubs: true });
+              if (sheet["!ref"]) {
+                const range = utils.decode_range(sheet["!ref"]);
+                range.s = { r: 0, c: 0 };
+                sheet["!ref"] = utils.encode_range(range);
+              }
+              utils.book_append_sheet(workbook, sheet, "Table");
+              writeFile(workbook, filename);
+            } else if (format === "csv") {
+              downloadTableData(tableDataToCSV(data), "text/csv;charset=utf-8", filename);
+            } else {
+              downloadTableData(JSON.stringify(data), "application/json", filename);
             }
           },
           print: () => table.print(),

@@ -57,6 +57,7 @@ function TableDetail({ sheet, document }: { sheet: DataSheet; document: DataShee
   return (
     <section className="w-full min-w-0">
       <DataSheetEditor
+        key={sheet.name}
         initialDocument={document}
         title={values.title}
         onChange={(next) => change({ document: next })}
