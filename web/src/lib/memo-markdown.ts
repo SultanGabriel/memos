@@ -21,9 +21,9 @@ import {
   type Theme,
   tags,
 } from "@usememos/editor";
-import { ensureHighlightTheme, highlightLoadedCode, loadHighlighter } from "@/lib/code-highlight";
+import { highlightLoadedCode, loadHighlighter } from "@/lib/code-highlight";
 import { colorToHex } from "@/lib/color";
-import { headingTypeClass, markdownStyles, mentionStyles, tagStyles } from "@/lib/markdownStyles";
+import { headingClasses, markdownStyles, mentionStyles, tagStyles } from "@/lib/markdownStyles";
 import { findTagMetadata } from "@/lib/tag";
 import { cn } from "@/lib/utils";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
@@ -65,29 +65,8 @@ const highlightedEditors = new Set<import("@usememos/editor").Editor>();
 /** Languages loading now, so each load redecorates the editors once, however many blocks wait for it. */
 const loadingLanguages = new Set<string>();
 
-/** highlight.js output as decorations: one range per highlighted span, classes and all. */
-function highlightRanges(html: string): { from: number; to: number; class: string }[] {
-  const template = document.createElement("template");
-  template.innerHTML = html;
-  const ranges: { from: number; to: number; class: string }[] = [];
-  let offset = 0;
-  const walk = (node: Node) => {
-    for (const child of node.childNodes) {
-      if (child.nodeType === Node.TEXT_NODE) {
-        offset += child.textContent?.length ?? 0;
-      } else if (child instanceof Element) {
-        const from = offset;
-        walk(child);
-        if (child.className && offset > from) ranges.push({ from, to: offset, class: child.className });
-      }
-    }
-  };
-  walk(template.content);
-  return ranges;
-}
-
 /**
- * Syntax highlighting for code blocks with highlight.js, while editing and when read-only.
+ * Token-based syntax highlighting for code blocks, while editing and when read-only.
  * A language loads the first time it is needed; the editors then highlight again.
  */
 const codeHighlight = (): Extension => ({
@@ -98,9 +77,8 @@ const codeHighlight = (): Extension => ({
   },
   codeDecorations: ({ text, language }) => {
     if (!language.trim() || !text) return [];
-    void ensureHighlightTheme(document.documentElement.style.colorScheme === "dark");
-    const html = highlightLoadedCode(text, language);
-    if (html === undefined) {
+    const ranges = highlightLoadedCode(text, language);
+    if (ranges === undefined) {
       const key = language.trim().toLowerCase();
       if (!loadingLanguages.has(key)) {
         loadingLanguages.add(key);
@@ -113,30 +91,36 @@ const codeHighlight = (): Extension => ({
       }
       return [];
     }
-    return highlightRanges(html);
+    return ranges;
   },
 });
 
-/** Mermaid diagrams for ```mermaid code blocks. The code shows until the diagram is drawn, and stays if it fails. */
-const renderMermaid: SyntaxView = (source, element) => {
+/**
+ * Mermaid diagrams for ```mermaid code blocks, drawn by Pele: the diagram types load on
+ * first use, the SVG takes its colors from the `.pele` variables in index.css, so a new
+ * color scheme needs no redraw, and the layout adapts to the memo's width. The code
+ * shows until the diagram is drawn, and stays if it fails.
+ */
+const renderDiagram: SyntaxView = (source, element) => {
   const pre = document.createElement("pre");
   pre.textContent = source;
   element.appendChild(pre);
   return (async () => {
-    const { default: mermaid } = await import("mermaid");
+    const { PeleError, renderAsync } = await import("pele/lazy");
     await document.fonts?.ready;
-    mermaid.initialize({
-      startOnLoad: false,
-      theme: document.documentElement.style.colorScheme === "dark" ? "dark" : "default",
-      securityLevel: "strict",
-      fontFamily: getComputedStyle(document.body).fontFamily || "sans-serif",
-      suppressErrorRendering: true,
-    });
+    const style = getComputedStyle(element);
     try {
-      const { svg } = await mermaid.render(`mermaid-${Math.random().toString(36).slice(2)}`, source);
-      element.classList.add("mermaid-diagram");
+      const { svg } = await renderAsync(source, {
+        fontFamily: style.fontFamily || "sans-serif",
+        fontFamilyMono: style.getPropertyValue("--font-mono").trim() || "monospace",
+        maxWidth: element.clientWidth || undefined,
+        // A memo column is narrow; the diagram shrinks to fit, but keeps the direction its author wrote.
+        autoDirection: false,
+        idPrefix: `diagram-${Math.random().toString(36).slice(2)}`,
+      });
       element.innerHTML = svg;
-    } catch {
+    } catch (error) {
+      if (!(error instanceof PeleError)) throw error;
       return false;
     }
   })();
@@ -204,16 +188,16 @@ export const memoMentionOptions = (isResolved: (username: string) => boolean): P
 
 interface MemoExtensionOptions {
   /** `tags()` class and attributes, for the memo view's pills and colors. */
-  readonly tags?: Pick<TagsOptions, "class" | "attributes">;
+  readonly tags?: Pick<TagsOptions, "class" | "attributes" | "onClick">;
   /** `mentions()` class and attributes, for links to the people who exist. */
-  readonly mentions?: Pick<TagsOptions, "class" | "attributes">;
+  readonly mentions?: Pick<TagsOptions, "class" | "attributes" | "onClick">;
 }
 
 /**
  * The extensions every memo surface reads with, the composer and the memo view
  * alike: math (KaTeX, loaded on demand), footnotes, #tags and @mentions,
- * highlighted code, Mermaid diagrams and sanitized raw HTML. Everything the
- * editor renders shows its source at the caret while editing.
+ * highlighted code, Mermaid diagrams (drawn by Pele) and sanitized raw HTML.
+ * Everything the editor renders shows its source at the caret while editing.
  */
 export const memoExtensions = (options: MemoExtensionOptions = {}): Extension[] => [
   math({ render: renderMath }),
@@ -221,7 +205,7 @@ export const memoExtensions = (options: MemoExtensionOptions = {}): Extension[] 
   tags(options.tags),
   mentions(options.mentions),
   codeHighlight(),
-  { name: "memoViews", views: { "code:mermaid": renderMermaid, html: renderHtml } },
+  { name: "memoViews", views: { "code:mermaid": renderDiagram, html: renderHtml } },
 ];
 
 /** Images load from relative URLs and https only, as memos' sanitizer allowed; anything else is dropped. */
@@ -244,8 +228,11 @@ export const memoResolveUrl =
 
 /**
  * The editor's look in memos' palette. Every color is one of the app's own CSS
- * variables, for both schemes, so the active memos theme decides; `inherit`
- * follows the `color-scheme` memos sets on the document.
+ * variables, set once for both schemes (`colors`), since the variables already
+ * follow the active memos theme; `inherit` follows the `color-scheme` memos sets
+ * on the document. No `highlight` token: memos' HTML sanitizer drops `<mark>`, and
+ * should it ever pass, the editor's yellow is what a highlighter means, where a
+ * tint of the primary color would read as a tag pill or a selection.
  */
 export const MEMO_EDITOR_THEME: Theme = (() => {
   const colors = {
@@ -264,8 +251,7 @@ export const MEMO_EDITOR_THEME: Theme = (() => {
   return {
     colorScheme: "inherit",
     tokens: {
-      light: colors,
-      dark: colors,
+      colors,
       font: "inherit",
       mono: "var(--font-mono, ui-monospace, monospace)",
       fontSize: 16,
@@ -274,14 +260,7 @@ export const MEMO_EDITOR_THEME: Theme = (() => {
       blockGap: 8,
     },
     classes: {
-      heading: {
-        1: headingTypeClass(1),
-        2: headingTypeClass(2),
-        3: headingTypeClass(3),
-        4: headingTypeClass(4),
-        5: headingTypeClass(5),
-        6: headingTypeClass(6),
-      },
+      heading: headingClasses,
       code: markdownStyles.inlineCode,
       link: markdownStyles.link,
       // The editor sizes and spaces its images; raw HTML images keep markdownStyles.image.
@@ -296,11 +275,22 @@ export const memoEditorLabels = (t: ReturnType<typeof useTranslate>): Partial<La
   heading1: t("editor.format.heading-1"),
   heading2: t("editor.format.heading-2"),
   heading3: t("editor.format.heading-3"),
+  heading4: t("editor.format.heading-4"),
   bulletList: t("editor.format.bullet-list"),
   numberedList: t("editor.format.ordered-list"),
   todoList: t("editor.format.task-list"),
   task: t("editor.blocks.task"),
   quote: t("editor.blocks.quote"),
+  callout: t("editor.blocks.callout"),
+  calloutNote: t("editor.blocks.callout-note"),
+  calloutTip: t("editor.blocks.callout-tip"),
+  calloutImportant: t("editor.blocks.callout-important"),
+  calloutWarning: t("editor.blocks.callout-warning"),
+  calloutCaution: t("editor.blocks.callout-caution"),
+  details: t("editor.blocks.collapsible-section"),
+  detailsHint: t("common.title"),
+  expandSection: t("common.expand"),
+  collapseSection: t("common.collapse"),
   code: t("editor.format.code-block"),
   table: t("editor.blocks.table"),
   divider: t("editor.blocks.divider"),
@@ -319,7 +309,9 @@ export const memoEditorLabels = (t: ReturnType<typeof useTranslate>): Partial<La
   list: t("editor.blocks.list-hint"),
   linkPlaceholder: t("editor.blocks.link-placeholder"),
   removeLink: t("editor.blocks.remove-link"),
-  slashHint: t("editor.blocks.slash-hint"),
+  openLink: t("editor.blocks.open-link"),
+  copyLink: t("editor.blocks.copy-link"),
+  editLink: t("editor.blocks.edit-link"),
   blockHandle: t("editor.blocks.block-menu"),
   listHint: t("editor.blocks.list-hint"),
   quoteHint: t("editor.blocks.quote"),
@@ -339,11 +331,16 @@ export const memoEditorLabels = (t: ReturnType<typeof useTranslate>): Partial<La
   alignRight: t("editor.blocks.align-right"),
   tableSection: t("editor.blocks.table"),
   imageSection: t("editor.blocks.image"),
+  imageAlignLeft: t("editor.blocks.image-align-left"),
+  imageAlignCenter: t("editor.blocks.image-align-center"),
+  imageAlignRight: t("editor.blocks.image-align-right"),
   resetImageSize: t("editor.blocks.reset-image-size"),
   altText: t("editor.blocks.alt-text"),
   altTextPlaceholder: t("editor.blocks.alt-text-placeholder"),
   imageUnavailable: t("editor.blocks.image-unavailable"),
   resizeImage: t("editor.blocks.resize-image"),
+  footnotes: t("editor.footnotes"),
+  backToReference: t("editor.back-to-reference"),
 });
 
 /** Whether a span is literal text for tags: not code, raw HTML, a link, an image, or an extension token. */
