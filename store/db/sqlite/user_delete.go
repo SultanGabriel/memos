@@ -371,6 +371,10 @@ func deleteMemosTx(ctx context.Context, tx dbExecutor, memoIDs []int32) error {
 }
 
 func deleteUserRowTx(ctx context.Context, tx dbExecutor, userID int32) error {
+	// SQLite connections disable foreign keys, so delete owned sheets in this transaction.
+	if _, err := tx.ExecContext(ctx, `DELETE FROM data_sheet WHERE creator_id = ?`, userID); err != nil {
+		return errors.Wrap(err, "delete user data sheets")
+	}
 	_, err := tx.ExecContext(ctx, `DELETE FROM user WHERE id = `+deleteUserPlaceholder(1), userID)
 	return err
 }

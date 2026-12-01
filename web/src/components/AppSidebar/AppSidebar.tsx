@@ -1,6 +1,7 @@
 import { useDirection } from "@base-ui/react/direction-provider";
 import {
   ArchiveIcon,
+  ArrowLeftIcon,
   ArrowRightIcon,
   BellIcon,
   CalendarDaysIcon,
@@ -13,13 +14,14 @@ import {
   MapIcon,
   MenuIcon,
   PaperclipIcon,
+  Table2Icon,
   SearchIcon,
   SquarePenIcon,
   Trash2Icon,
   UserRoundIcon,
 } from "lucide-react";
 import { useRef } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useMatch } from "react-router-dom";
 import { MAP_MEMO_FILTER } from "@/components/MapView/useMapMemos";
 import { MemoDetailSidebar } from "@/components/MemoDetailSidebar";
 import MemoDisplaySettingMenu from "@/components/MemoDisplaySettingMenu";
@@ -40,7 +42,7 @@ import useMediaQuery from "@/hooks/useMediaQuery";
 import { useNotifications } from "@/hooks/useUserQueries";
 import { combineCELFilters } from "@/lib/cel-filter";
 import { cn } from "@/lib/utils";
-import { collectionNavigationPath, ROUTES } from "@/router/routes";
+import { collectionNavigationPath, ROUTES, TABLE_DETAIL_ROUTE_PATTERN } from "@/router/routes";
 import { User_Role, UserNotification_Status } from "@/types/proto/api/user_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import CommonSidebarContent from "./CommonSidebarContent";
@@ -267,11 +269,12 @@ const RouteSidebarContent = () => {
   return null;
 };
 
-/** Collection views beside Timeline. Attachments is a library of the user's own files, so guests get the reading views only. */
+/** Primary destinations beside Timeline. */
 const NAV_DESTINATIONS = [
   { kind: "calendar", labelKey: "common.calendar", pathname: ROUTES.CALENDAR, icon: CalendarDaysIcon, signedInOnly: false },
   { kind: "map", labelKey: "common.map", pathname: ROUTES.MAP, icon: MapIcon, signedInOnly: false },
   { kind: "attachments", labelKey: "common.attachments", pathname: ROUTES.ATTACHMENTS, icon: PaperclipIcon, signedInOnly: true },
+  { kind: "tables", labelKey: "common.tables", pathname: ROUTES.TABLES, icon: Table2Icon, signedInOnly: true },
 ] as const;
 
 interface NavPillProps {
@@ -380,10 +383,11 @@ const GlobalNavigation = () => {
   );
 };
 
-const AppSidebar = ({ className }: { className?: string }) => {
+const AppSidebar = ({ className, hostsTableDetails = true }: { className?: string; hostsTableDetails?: boolean }) => {
   const t = useTranslate();
   const currentUser = useCurrentUser();
-  const { setMobileOpen } = useAppSidebar();
+  const { setMobileOpen, setTableSidebarHost } = useAppSidebar();
+  const isTableDetail = Boolean(useMatch(TABLE_DETAIL_ROUTE_PATTERN));
   const { canOpen: canCompose, openEditor } = useGlobalMemoEditor();
   return (
     <aside className={cn("flex h-full w-full select-none flex-col bg-sidebar text-sidebar-foreground", className)}>
@@ -391,34 +395,53 @@ const AppSidebar = ({ className }: { className?: string }) => {
         <SpaceSwitcher className="min-w-0" size="header" />
         {canCompose && <NewMemoAction onClick={openEditor} />}
       </div>
-      <GlobalNavigation />
-      <div className="mx-3 mt-2 border-t border-border/70" />
-      <div className={cn("min-h-0 flex-1 overflow-y-auto overflow-x-hidden pt-2 pb-3 [scrollbar-width:thin]", SIDEBAR_RAIL_CLASSES)}>
-        <RouteSidebarContent />
-      </div>
-      {!currentUser && (
-        <footer className="shrink-0 border-t border-border/70">
-          <Link
-            to={ROUTES.AUTH}
-            onClick={() => setMobileOpen(false)}
-            className={cn(
-              sidebarSurfaceVariants({ role: "account" }),
-              "group text-[13px] font-medium text-foreground transition-colors hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50",
-            )}
-          >
-            <span className={SIDEBAR_LEADING_SLOT_CLASSES}>
-              <UserRoundIcon className="me-auto size-4 text-muted-foreground" strokeWidth={1.8} />
-            </span>
-            <span data-sidebar-label className="min-w-0 flex-1 truncate">
-              {t("common.sign-in-to-memos")}
-            </span>
-            <ArrowRightIcon
-              data-sidebar-trailing
-              className="size-3.5 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
-              strokeWidth={1.8}
-            />
-          </Link>
-        </footer>
+      {isTableDetail ? (
+        <>
+          <div className={SIDEBAR_RAIL_CLASSES}>
+            <Button
+              variant="ghost"
+              size="sm"
+              nativeButton={false}
+              render={<Link to={ROUTES.TABLES} />}
+              onClick={() => setMobileOpen(false)}
+            >
+              <ArrowLeftIcon className="rtl:rotate-180" /> Back to Tables
+            </Button>
+          </div>
+          <div ref={hostsTableDetails ? setTableSidebarHost : undefined} className="flex min-h-0 flex-1 flex-col" />
+        </>
+      ) : (
+        <>
+          <GlobalNavigation />
+          <div className="mx-3 mt-2 border-t border-border/70" />
+          <div className={cn("min-h-0 flex-1 overflow-y-auto overflow-x-hidden pt-2 pb-3 [scrollbar-width:thin]", SIDEBAR_RAIL_CLASSES)}>
+            <RouteSidebarContent />
+          </div>
+          {!currentUser && (
+            <footer className="shrink-0 border-t border-border/70">
+              <Link
+                to={ROUTES.AUTH}
+                onClick={() => setMobileOpen(false)}
+                className={cn(
+                  sidebarSurfaceVariants({ role: "account" }),
+                  "group text-[13px] font-medium text-foreground transition-colors hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50",
+                )}
+              >
+                <span className={SIDEBAR_LEADING_SLOT_CLASSES}>
+                  <UserRoundIcon className="me-auto size-4 text-muted-foreground" strokeWidth={1.8} />
+                </span>
+                <span data-sidebar-label className="min-w-0 flex-1 truncate">
+                  {t("common.sign-in-to-memos")}
+                </span>
+                <ArrowRightIcon
+                  data-sidebar-trailing
+                  className="size-3.5 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
+                  strokeWidth={1.8}
+                />
+              </Link>
+            </footer>
+          )}
+        </>
       )}
     </aside>
   );
@@ -436,7 +459,7 @@ export const MobileAppHeader = () => {
   );
 };
 
-export const MobileAppSidebar = () => {
+export const MobileAppSidebar = ({ hostsTableDetails }: { hostsTableDetails: boolean }) => {
   const direction = useDirection();
   const { mobileOpen, setMobileOpen, completeMobileClose } = useAppSidebar();
   return (
@@ -446,7 +469,7 @@ export const MobileAppSidebar = () => {
         className="w-[min(18rem,calc(100vw-2rem))] gap-0 border-border p-0 shadow-2xl [&>[data-slot=sheet-close]]:sr-only"
       >
         <SheetTitle className="sr-only">Navigation</SheetTitle>
-        <AppSidebar />
+        <AppSidebar hostsTableDetails={hostsTableDetails} />
       </SheetContent>
     </Sheet>
   );

@@ -62,6 +62,7 @@ type APIService struct {
 	apipb.UnimplementedUserServiceServer
 	apipb.UnimplementedMemoServiceServer
 	apipb.UnimplementedSpaceServiceServer
+	apipb.UnimplementedDataSheetServiceServer
 	apipb.UnimplementedAttachmentServiceServer
 	apipb.UnimplementedAIServiceServer
 	apipb.UnimplementedIdentityProviderServiceServer
@@ -213,6 +214,9 @@ func (s *APIService) RegisterGateway(ctx context.Context, echoServer *echo.Echo)
 		return err
 	}
 	if err := apipb.RegisterIdentityProviderServiceHandlerServer(ctx, gwMux, s); err != nil {
+		return err
+	}
+	if err := apipb.RegisterDataSheetServiceHandlerServer(ctx, gwMux, s); err != nil {
 		return err
 	}
 	gwGroup := echoServer.Group("")

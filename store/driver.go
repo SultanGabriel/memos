@@ -8,6 +8,8 @@ import (
 // Driver is an interface for store driver.
 // It contains all methods that store database driver should implement.
 type Driver interface {
+	DataSheetDriver
+
 	GetDB() *sql.DB
 	Close() error
 

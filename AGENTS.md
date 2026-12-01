@@ -17,7 +17,7 @@ Memos is a self-hosted note-taking app.
 - Read relevant code before editing; prefer local patterns over new abstractions.
 - Keep diffs scoped. Do not do repo-wide cleanup, dependency churn, or generated-file rewrites unless the task requires it.
 - Do not hand-edit generated proto outputs. Change `.proto` files, then run `buf generate`.
-- Add migrations for all database drivers when schema changes, and update each driver's `LATEST.sql`.
+- Add a migration and update `LATEST.sql` for each database driver affected by a schema change.
 - Add public API endpoints to `server/api/acl_config.go`.
 - Ask before adding heavy dependencies, changing auth/token behavior, or altering Docker/release workflows.
 
@@ -100,7 +100,7 @@ Black-box service tests live in `server/api/test/`, unit tests next to the code.
 | Change | Update | Verify |
 | --- | --- | --- |
 | Go service or router behavior | Handlers under `server/`, rules under `core/`, tests near package | `go test -v -race ./server/... ./core/...` |
-| Store or migration behavior | `store/`, all three DB driver migrations, `LATEST.sql` | `go test -v ./store/...` |
+| Store or migration behavior | `store/`, affected DB driver migrations, `LATEST.sql` | `go test -v ./store/...` |
 | Markdown, filter, or provider logic | `markdown/`, `filter/`, `provider/` | `go test -v -race ./markdown/... ./filter/... ./provider/...` |
 | Internal package logic | Relevant `internal/` package tests | `go test -v -race ./internal/...` |
 | Frontend behavior | Components/hooks/contexts under `web/src/` | `cd web && pnpm lint && pnpm test` |
@@ -127,7 +127,7 @@ Black-box service tests live in `server/api/test/`, unit tests next to the code.
 
 ## Database And Proto Rules
 
-- Schema changes require SQLite, MySQL, and PostgreSQL migrations plus `LATEST.sql` updates.
+- Each database driver has its own migration history and schema version.
 - Fresh-install SQL and incremental migrations must stay equivalent.
 - Proto field changes must preserve compatibility unless the task explicitly allows a breaking API change. Record every
   allowed break in `proto/api/CHANGELOG.md`; compatibility is checked during review.

@@ -5,6 +5,7 @@ export const ROUTES = {
   HOME: "/",
   ABOUT: "/about",
   ATTACHMENTS: "/attachments",
+  TABLES: "/tables",
   INBOX: "/inbox",
   ARCHIVED: "/archived",
   CALENDAR: "/calendar",
@@ -22,6 +23,8 @@ export const ROUTES = {
 
 /** Router pattern for the calendar: month and day are optional so `/calendar` can redirect. */
 export const CALENDAR_ROUTE_PATTERN = `${ROUTES.CALENDAR}/:year?/:month?/:day?`;
+
+export const TABLE_DETAIL_ROUTE_PATTERN = `${ROUTES.TABLES}/:uid`;
 
 export type RouteKey = keyof typeof ROUTES;
 export type RoutePath = (typeof ROUTES)[RouteKey];

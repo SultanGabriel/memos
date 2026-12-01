@@ -356,6 +356,148 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/Status'
+    /api/data-sheets:
+        get:
+            tags:
+                - DataSheetService
+            description: Lists the caller's table metadata.
+            operationId: DataSheetService_ListDataSheets
+            parameters:
+                - name: state
+                  in: query
+                  description: Defaults to NORMAL. Use ARCHIVED to list archived tables.
+                  schema:
+                    enum:
+                        - STATE_UNSPECIFIED
+                        - NORMAL
+                        - ARCHIVED
+                    type: string
+                    format: enum
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageToken
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListDataSheetsResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+        post:
+            tags:
+                - DataSheetService
+            description: Creates a table owned by the caller.
+            operationId: DataSheetService_CreateDataSheet
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/DataSheet'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/DataSheet'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /api/data-sheets/{data-sheet}:
+        get:
+            tags:
+                - DataSheetService
+            description: Gets a table including its document.
+            operationId: DataSheetService_GetDataSheet
+            parameters:
+                - name: data-sheet
+                  in: path
+                  description: The data-sheet id.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/DataSheet'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+        delete:
+            tags:
+                - DataSheetService
+            description: Permanently deletes a table.
+            operationId: DataSheetService_DeleteDataSheet
+            parameters:
+                - name: data-sheet
+                  in: path
+                  description: The data-sheet id.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+        patch:
+            tags:
+                - DataSheetService
+            description: Updates the masked fields if the revision matches.
+            operationId: DataSheetService_UpdateDataSheet
+            parameters:
+                - name: data-sheet
+                  in: path
+                  description: The data-sheet id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateDataSheetRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/DataSheet'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
     /api/identity-providers:
         get:
             tags:
@@ -3737,6 +3879,34 @@ components:
                     type: string
                     description: The token value. This is the only time it is returned.
             description: Response message for UserService.CreatePersonalAccessToken.
+        DataSheet:
+            type: object
+            properties:
+                name:
+                    type: string
+                createTime:
+                    type: string
+                    format: date-time
+                updateTime:
+                    type: string
+                    format: date-time
+                state:
+                    enum:
+                        - STATE_UNSPECIFIED
+                        - NORMAL
+                        - ARCHIVED
+                    type: string
+                    format: enum
+                title:
+                    type: string
+                description:
+                    type: string
+                document:
+                    type: object
+                    description: The application-owned document. Omitted from list responses.
+                revision:
+                    type: string
+            description: DataSheet is a standalone spreadsheet.
         DeclineSpaceInvitationRequest:
             required:
                 - name
@@ -4382,6 +4552,15 @@ components:
                     type: string
                     description: A token to retrieve the next page. Empty when there are no more pages.
             description: Response message for AttachmentService.ListAttachments.
+        ListDataSheetsResponse:
+            type: object
+            properties:
+                dataSheets:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/DataSheet'
+                nextPageToken:
+                    type: string
         ListIdentityProvidersResponse:
             type: object
             properties:
@@ -5460,6 +5639,16 @@ components:
                     type: string
                     description: Optional. The MIME type of the audio. If empty, the service detects it from the content.
             description: TranscriptionAudio is the audio input for a transcription.
+        UpdateDataSheetRequest:
+            type: object
+            properties:
+                dataSheet:
+                    $ref: '#/components/schemas/DataSheet'
+                updateMask:
+                    type: string
+                    format: field-mask
+                expectedRevision:
+                    type: string
         UploadAttachmentRequest:
             required:
                 - writeOffset
@@ -6027,6 +6216,8 @@ tags:
       description: AttachmentService manages files attached to memos.
     - name: AuthService
       description: 'AuthService manages sign-in sessions: it issues, refreshes, and revokes the tokens that authenticate API calls.'
+    - name: DataSheetService
+      description: DataSheetService manages standalone spreadsheets.
     - name: IdentityProviderService
       description: IdentityProviderService manages the external identity providers users can sign in with.
     - name: InstanceService

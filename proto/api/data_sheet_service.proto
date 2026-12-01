@@ -1,0 +1,97 @@
+syntax = "proto3";
+
+package memos.api;
+
+import "api/common.proto";
+import "google/api/annotations.proto";
+import "google/api/resource.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "gen/api";
+
+// DataSheetService manages standalone spreadsheets.
+service DataSheetService {
+  // Lists the caller's table metadata.
+  rpc ListDataSheets(ListDataSheetsRequest) returns (ListDataSheetsResponse) {
+    option (google.api.http) = {get: "/api/data-sheets"};
+  }
+
+  // Gets a table including its document.
+  rpc GetDataSheet(GetDataSheetRequest) returns (DataSheet) {
+    option (google.api.http) = {get: "/api/{name=data-sheets/*}"};
+  }
+
+  // Creates a table owned by the caller.
+  rpc CreateDataSheet(CreateDataSheetRequest) returns (DataSheet) {
+    option (google.api.http) = {
+      post: "/api/data-sheets"
+      body: "data_sheet"
+    };
+  }
+
+  // Updates the masked fields if the revision matches.
+  rpc UpdateDataSheet(UpdateDataSheetRequest) returns (DataSheet) {
+    option (google.api.http) = {
+      patch: "/api/{data_sheet.name=data-sheets/*}"
+      body: "*"
+    };
+  }
+
+  // Permanently deletes a table.
+  rpc DeleteDataSheet(DeleteDataSheetRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/api/{name=data-sheets/*}"};
+  }
+}
+
+// DataSheet is a standalone spreadsheet.
+message DataSheet {
+  option (google.api.resource) = {
+    type: "memos.api/DataSheet"
+    pattern: "dataSheets/{data_sheet}"
+    singular: "dataSheet"
+    plural: "dataSheets"
+  };
+
+  string name = 1;
+  google.protobuf.Timestamp create_time = 2;
+  google.protobuf.Timestamp update_time = 3;
+  State state = 4;
+  string title = 5;
+  string description = 6;
+  // The application-owned document. Omitted from list responses.
+  google.protobuf.Struct document = 7;
+  int64 revision = 8;
+}
+
+message ListDataSheetsRequest {
+  // Defaults to NORMAL. Use ARCHIVED to list archived tables.
+  State state = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListDataSheetsResponse {
+  repeated DataSheet data_sheets = 1;
+  string next_page_token = 2;
+}
+
+message GetDataSheetRequest {
+  string name = 1;
+}
+
+message CreateDataSheetRequest {
+  DataSheet data_sheet = 1;
+}
+
+message UpdateDataSheetRequest {
+  DataSheet data_sheet = 1;
+  google.protobuf.FieldMask update_mask = 2;
+  int64 expected_revision = 3;
+}
+
+message DeleteDataSheetRequest {
+  string name = 1;
+}

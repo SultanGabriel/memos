@@ -11,9 +11,11 @@ import (
 
 	"github.com/usememos/memos/internal/profile"
 	"github.com/usememos/memos/store"
+	"github.com/usememos/memos/store/db/datasheet"
 )
 
 type DB struct {
+	datasheet.Queries
 	db      *sql.DB
 	profile *profile.Profile
 }
@@ -31,6 +33,7 @@ func NewDB(profile *profile.Profile) (store.Driver, error) {
 	}
 
 	var driver store.Driver = &DB{
+		Queries: datasheet.NewQueries(db, true),
 		db:      db,
 		profile: profile,
 	}

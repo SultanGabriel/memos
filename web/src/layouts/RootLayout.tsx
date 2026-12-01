@@ -96,7 +96,7 @@ const RootLayoutContent = () => {
           />
         </div>
       )}
-      <MobileAppSidebar />
+      <MobileAppSidebar hostsTableDetails={!md} />
       <main
         className={cn("flex w-full min-w-0 flex-col items-center md:ps-(--app-sidebar-width)", fullBleed ? "h-full min-h-0" : "min-h-full")}
       >

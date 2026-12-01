@@ -9,9 +9,11 @@ import (
 
 	"github.com/usememos/memos/internal/profile"
 	"github.com/usememos/memos/store"
+	"github.com/usememos/memos/store/db/datasheet"
 )
 
 type DB struct {
+	datasheet.Queries
 	db      *sql.DB
 	profile *profile.Profile
 	config  *mysql.Config
@@ -37,6 +39,7 @@ func NewDB(profile *profile.Profile) (store.Driver, error) {
 		return nil, errors.Wrapf(err, "failed to open db: %s", profile.DSN)
 	}
 
+	driver.Queries = datasheet.NewQueries(driver.db, false)
 	return &driver, nil
 }
 

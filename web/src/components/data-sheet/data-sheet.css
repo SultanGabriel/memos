@@ -1,0 +1,63 @@
+.data-sheet-editor {
+  --sheet-background: var(--background);
+  --sheet-header: color-mix(in srgb, var(--foreground) 12%, var(--background));
+  --sheet-text: var(--foreground);
+  --sheet-border: color-mix(in srgb, var(--foreground) 36%, var(--background));
+  --sheet-selection: #3b82f6;
+  --sheet-highlight: color-mix(in srgb, var(--sheet-selection) 15%, var(--sheet-background));
+}
+
+.data-sheet-editor[data-theme="paper"] {
+  --sheet-background: #fffdf6;
+  --sheet-header: #efe0bb;
+  --sheet-text: #3d3123;
+  --sheet-border: #a49168;
+  --sheet-selection: #94620e;
+}
+
+.data-sheet-editor[data-theme="slate"] {
+  --sheet-background: #1e293b;
+  --sheet-header: #3a4b63;
+  --sheet-text: #f1f5f9;
+  --sheet-border: #74849c;
+  --sheet-selection: #7dd3fc;
+}
+
+.data-sheet-editor .tabulator,
+.data-sheet-editor .tabulator .tabulator-tableholder .tabulator-table,
+.data-sheet-editor .tabulator .tabulator-row {
+  background: var(--sheet-background);
+  color: var(--sheet-text);
+  border-color: var(--sheet-border);
+}
+
+.data-sheet-editor .tabulator .tabulator-header,
+.data-sheet-editor .tabulator .tabulator-col,
+.data-sheet-editor .tabulator .tabulator-row-header,
+.data-sheet-editor .tabulator-menu {
+  background: var(--sheet-header);
+  color: var(--sheet-text);
+  border-color: var(--sheet-border);
+}
+
+.data-sheet-editor .tabulator .tabulator-row .tabulator-cell {
+  border-color: var(--sheet-border);
+  padding: 3px 5px;
+}
+
+.data-sheet-editor .tabulator .tabulator-row .tabulator-cell.tabulator-editing input {
+  background: var(--sheet-background);
+  color: var(--sheet-text);
+}
+
+.data-sheet-editor .tabulator .tabulator-range-overlay .tabulator-range,
+.data-sheet-editor .tabulator .tabulator-range-overlay .tabulator-range-cell-active,
+.data-sheet-editor .tabulator .tabulator-row .tabulator-cell.tabulator-editing {
+  border-color: var(--sheet-selection);
+}
+
+.data-sheet-editor .tabulator .tabulator-header .tabulator-col.tabulator-range-highlight,
+.data-sheet-editor .tabulator .tabulator-row .tabulator-cell.tabulator-range-highlight,
+.data-sheet-editor .tabulator-menu .tabulator-menu-item:hover {
+  background: var(--sheet-highlight);
+}

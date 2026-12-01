@@ -27,6 +27,8 @@ interface AppSidebarContextValue {
   setInboxFilter: (filter: InboxFilter) => void;
   memoDetail: MemoDetailSidebarDescriptor | undefined;
   setMemoDetail: (descriptor?: MemoDetailSidebarDescriptor) => void;
+  tableSidebarHost: HTMLDivElement | null;
+  setTableSidebarHost: (host: HTMLDivElement | null) => void;
   mobileOpen: boolean;
   setMobileOpen: (open: boolean) => void;
   closeMobileThen: (action: () => void) => void;
@@ -42,6 +44,7 @@ export const AppSidebarProvider = ({ children }: { children: ReactNode }) => {
   const [attachmentSection, setAttachmentSection] = useState<AttachmentSection>("all");
   const [inboxFilter, setInboxFilter] = useState<InboxFilter>("all");
   const [memoDetail, setMemoDetailState] = useState<MemoDetailSidebarDescriptor>();
+  const [tableSidebarHost, setTableSidebarHost] = useState<HTMLDivElement | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const pendingMobileCloseActionRef = useRef<(() => void) | undefined>(undefined);
   const scheduledMobileCloseActionFrameRef = useRef<number | undefined>(undefined);
@@ -105,6 +108,8 @@ export const AppSidebarProvider = ({ children }: { children: ReactNode }) => {
       setInboxFilter,
       memoDetail,
       setMemoDetail,
+      tableSidebarHost,
+      setTableSidebarHost,
       mobileOpen,
       setMobileOpen,
       closeMobileThen,
@@ -112,7 +117,7 @@ export const AppSidebarProvider = ({ children }: { children: ReactNode }) => {
       quickFindOpen,
       setQuickFindOpen,
     }),
-    [attachmentSection, inboxFilter, memoDetail, setMemoDetail, mobileOpen, closeMobileThen, completeMobileClose, quickFindOpen],
+    [attachmentSection, inboxFilter, memoDetail, setMemoDetail, tableSidebarHost, mobileOpen, closeMobileThen, completeMobileClose, quickFindOpen],
   );
 
   return <AppSidebarContext.Provider value={value}>{children}</AppSidebarContext.Provider>;
