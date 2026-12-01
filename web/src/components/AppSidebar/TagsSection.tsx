@@ -6,7 +6,11 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
+  DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -14,7 +18,7 @@ import { useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import { useLocalStorage, useOverflowTitle } from "@/hooks";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "@/utils/i18n";
-import TagTree, { tagRowAriaLabel } from "../TagTree";
+import TagTree, { tagRowAriaLabel, useTagTree } from "../TagTree";
 import {
   SIDEBAR_ROW_CLASSES,
   SIDEBAR_ROW_COUNT_RAIL_CLASSES,
@@ -78,13 +82,14 @@ const FlatTagRow = ({ tag, amount, active, ariaLabel, onClick }: FlatTagRowProps
   );
 };
 
-const TagsSection = ({ tagCount, onSelect, scope }: Props) => {
+const ScopedTagsSection = ({ tagCount, onSelect, scope }: Props) => {
   const t = useTranslate();
   const { getFiltersByFactor, addFilter, removeFilter } = useMemoFilterContext();
   const [treeMode, setTreeMode] = useLocalStorage<boolean>("tag-view-as-tree", false);
   const activeTags = new Set(getFiltersByFactor("tagSearch").map((filter) => filter.value));
   const activeTag = activeTags.values().next().value as string | undefined;
   const tags = useMemo(() => Object.entries(tagCount).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), [tagCount]);
+  const tree = useTagTree(tags, activeTag, scope, treeMode);
 
   if (tags.length === 0) {
     return null;
@@ -130,12 +135,27 @@ const TagsSection = ({ tagCount, onSelect, scope }: Props) => {
                 {t("common.tree-mode")}
               </DropdownMenuCheckboxItem>
             </DropdownMenuGroup>
+            {treeMode && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="text-muted-foreground">{t("common.tree-order")}</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup value={tree.order} onValueChange={(value) => tree.setOrder(value === "usage" ? "usage" : "name")}>
+                    <DropdownMenuRadioItem value="usage">{t("common.usage")}</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="name">{t("common.name")}</DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem disabled={!tree.canExpandAll} onClick={tree.expandAll}>{t("common.expand-all-branches")}</DropdownMenuItem>
+                <DropdownMenuItem disabled={!tree.canCollapseAll} onClick={tree.collapseAll}>{t("common.collapse-all-branches")}</DropdownMenuItem>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       }
     >
       {treeMode ? (
-        <TagTree key={scope} tagAmounts={tags} activeTag={activeTag} scope={scope} onTagClick={handleTagClick} />
+        <TagTree tags={tree.tags} activeTag={activeTag} expanded={tree.expanded} onToggle={tree.onToggle} onTagClick={handleTagClick} />
       ) : (
         <>
           {tags.map(([tag, amount]) => (
@@ -153,5 +173,7 @@ const TagsSection = ({ tagCount, onSelect, scope }: Props) => {
     </SidebarSection>
   );
 };
+
+const TagsSection = (props: Props) => <ScopedTagsSection key={props.scope} {...props} />;
 
 export default TagsSection;

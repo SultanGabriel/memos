@@ -15,6 +15,7 @@ import { useInstance } from "@/contexts/InstanceContext";
 import { MemoFilterProvider, useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import { SpaceProvider } from "@/contexts/SpaceContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
+import { useLocalStorage } from "@/hooks/useLocalStorage";
 import useMediaQuery from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { ROUTES, resolveCollectionRoute } from "@/router/routes";
@@ -23,6 +24,7 @@ import { buildAuthRoute, shouldGatePrivateInstance } from "@/utils/auth-redirect
 import { useTranslate } from "@/utils/i18n";
 
 const MEMOS_DEPLOY_URL = "https://usememos.com/docs/deploy";
+const COMPACT_SIDEBAR_WIDTH = 48;
 
 const DemoBanner = () => {
   const t = useTranslate();
@@ -53,6 +55,7 @@ const RootLayoutContent = () => {
   const prevPathnameRef = useRef<string | undefined>(undefined);
   const shellRef = useRef<HTMLDivElement>(null);
   const { width: sidebarWidth, minWidth, maxWidth, setWidth: setSidebarWidth } = useSidebarWidth();
+  const [sidebarCompact, setSidebarCompact] = useLocalStorage("app-sidebar-compact", false);
 
   useEffect(() => {
     const prevPathname = prevPathnameRef.current;
@@ -82,23 +85,34 @@ const RootLayoutContent = () => {
     <div
       ref={shellRef}
       className={cn("w-full bg-background", fullBleed ? "h-dvh overflow-hidden" : "min-h-full")}
-      style={{ [SIDEBAR_WIDTH_VAR]: `${sidebarWidth}px` } as CSSProperties}
+      style={{ [SIDEBAR_WIDTH_VAR]: `${sidebarCompact ? COMPACT_SIDEBAR_WIDTH : sidebarWidth}px` } as CSSProperties}
     >
       {md && (
         <div className="fixed inset-y-0 start-0 z-30 w-(--app-sidebar-width) border-e border-border/70">
-          <AppSidebar />
-          <SidebarResizeHandle
-            width={sidebarWidth}
-            minWidth={minWidth}
-            maxWidth={maxWidth}
-            onWidthChange={setSidebarWidth}
-            targetRef={shellRef}
-          />
+          <AppSidebar compact={sidebarCompact} onToggleCompact={() => setSidebarCompact((compact) => !compact)} />
+          {!sidebarCompact && (
+            <SidebarResizeHandle
+              width={sidebarWidth}
+              minWidth={minWidth}
+              maxWidth={maxWidth}
+              onWidthChange={setSidebarWidth}
+              targetRef={shellRef}
+            />
+          )}
         </div>
       )}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none fixed end-3 bottom-2 z-0 select-none text-[10px] font-semibold tracking-[0.18em] text-muted-foreground/15"
+      >
+        sx-enhanced
+      </span>
       <MobileAppSidebar hostsTableDetails={!md} />
       <main
-        className={cn("flex w-full min-w-0 flex-col items-center md:ps-(--app-sidebar-width)", fullBleed ? "h-full min-h-0" : "min-h-full")}
+        className={cn(
+          "relative z-10 flex w-full min-w-0 flex-col items-center md:ps-(--app-sidebar-width)",
+          fullBleed ? "h-full min-h-0" : "min-h-full",
+        )}
       >
         <MobileAppHeader />
         {profile.demo && <DemoBanner />}

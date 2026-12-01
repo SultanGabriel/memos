@@ -5,14 +5,17 @@ import {
   ArrowRightIcon,
   BellIcon,
   CalendarDaysIcon,
+  CompassIcon,
   FileAudioIcon,
   FileTextIcon,
+  HouseIcon,
   ImageIcon,
-  LibraryIcon,
   ListIcon,
   type LucideIcon,
   MapIcon,
   MenuIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
   PaperclipIcon,
   Table2Icon,
   SearchIcon,
@@ -20,7 +23,7 @@ import {
   Trash2Icon,
   UserRoundIcon,
 } from "lucide-react";
-import { useRef } from "react";
+import { type ReactNode, useRef } from "react";
 import { Link, useLocation, useMatch } from "react-router-dom";
 import { MAP_MEMO_FILTER } from "@/components/MapView/useMapMemos";
 import { MemoDetailSidebar } from "@/components/MemoDetailSidebar";
@@ -42,13 +45,14 @@ import useMediaQuery from "@/hooks/useMediaQuery";
 import { useNotifications } from "@/hooks/useUserQueries";
 import { combineCELFilters } from "@/lib/cel-filter";
 import { cn } from "@/lib/utils";
-import { collectionNavigationPath, ROUTES, TABLE_DETAIL_ROUTE_PATTERN } from "@/router/routes";
+import { collectionNavigationPath, collectionPathForLocation, resolveCollectionRoute, ROUTES, TABLE_DETAIL_ROUTE_PATTERN } from "@/router/routes";
 import { User_Role, UserNotification_Status } from "@/types/proto/api/user_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import CommonSidebarContent from "./CommonSidebarContent";
 import { getSidebarRouteKind } from "./routes";
 import SidebarRow, { SIDEBAR_ROW_CLASSES, SIDEBAR_ROW_FOCUS_CLASSES, SidebarRowIconSlot, sidebarRowStateClasses } from "./SidebarRow";
 import SidebarSection, { SIDEBAR_SECTION_STACK_CLASSES } from "./SidebarSection";
+import SidebarSectionHeader from "./SidebarSectionHeader";
 import SpaceSwitcher from "./SpaceSwitcher";
 import {
   SIDEBAR_LEADING_SLOT_CLASSES,
@@ -68,7 +72,7 @@ const NewMemoAction = ({ onClick }: { onClick: () => void }) => {
       <TooltipTrigger render={<Button variant="outline" size="icon-compact" onClick={onClick} aria-label={label} data-new-memo-trigger />}>
         <SquarePenIcon className="size-4" strokeWidth={1.8} />
       </TooltipTrigger>
-      <TooltipContent side="bottom">{label}</TooltipContent>
+      <TooltipContent side="top">{label}</TooltipContent>
     </Tooltip>
   );
 };
@@ -78,11 +82,13 @@ const CollectionSidebarContent = ({
   context,
   showStatistics = true,
   scopeFilter,
+  afterStatistics,
 }: {
   context: "home" | "explore" | "archived";
   showStatistics?: boolean;
   /** A page that can only show part of the collection counts that part, so a tag never promises memos the page cannot show. */
   scopeFilter?: string;
+  afterStatistics?: ReactNode;
 }) => {
   const t = useTranslate();
   const currentUser = useCurrentUser();
@@ -110,6 +116,7 @@ const CollectionSidebarContent = ({
           <StatisticsView statisticsData={statistics} onDateSelect={() => setMobileOpen(false)} />
         </SidebarSection>
       )}
+      {afterStatistics}
       {/* Every collection route narrows the same way: views (yours, so signed-in only), days, tags. */}
       {currentUser && <ViewsSection />}
       <TagsSection tagCount={tags} scope={tagStateScope} onSelect={() => setMobileOpen(false)} />
@@ -252,14 +259,14 @@ const MemoDetailSidebarContent = () => {
   );
 };
 
-const RouteSidebarContent = () => {
+const RouteSidebarContent = ({ collectionNavigation }: { collectionNavigation?: ReactNode }) => {
   const location = useLocation();
   const kind = getSidebarRouteKind(location.pathname);
   if (kind === "home" || kind === "archived" || kind === "explore") {
-    return <CollectionSidebarContent context={kind} />;
+    return <CollectionSidebarContent context={kind} afterStatistics={collectionNavigation} />;
   }
   if (kind === "views") return <ViewsSection manageActive />;
-  if (kind === "calendar") return <CollectionSidebarContent context="home" showStatistics={false} />;
+  if (kind === "calendar") return <CollectionSidebarContent context="home" afterStatistics={collectionNavigation} />;
   if (kind === "map") return <CollectionSidebarContent context="home" showStatistics={false} scopeFilter={MAP_MEMO_FILTER} />;
   if (kind === "attachments") return <AttachmentsSidebarContent />;
   if (kind === "inbox") return <InboxSidebarContent />;
@@ -269,12 +276,22 @@ const RouteSidebarContent = () => {
   return null;
 };
 
-/** Primary destinations beside Timeline. */
 const NAV_DESTINATIONS = [
-  { kind: "calendar", labelKey: "common.calendar", pathname: ROUTES.CALENDAR, icon: CalendarDaysIcon, signedInOnly: false },
-  { kind: "map", labelKey: "common.map", pathname: ROUTES.MAP, icon: MapIcon, signedInOnly: false },
-  { kind: "attachments", labelKey: "common.attachments", pathname: ROUTES.ATTACHMENTS, icon: PaperclipIcon, signedInOnly: true },
-  { kind: "tables", labelKey: "common.tables", pathname: ROUTES.TABLES, icon: Table2Icon, signedInOnly: true },
+  { kind: "home", group: "primary", labelKey: "common.home", pathname: ROUTES.HOME, icon: HouseIcon, signedInOnly: true },
+  { kind: "explore", group: "primary", labelKey: "common.explore", pathname: ROUTES.EXPLORE, icon: CompassIcon, signedInOnly: false },
+  { kind: "tables", group: "primary", labelKey: "common.tables", pathname: ROUTES.TABLES, icon: Table2Icon, signedInOnly: true },
+  { kind: "calendar", group: "secondary", labelKey: "common.calendar", pathname: ROUTES.CALENDAR, icon: CalendarDaysIcon, signedInOnly: false },
+  { kind: "map", group: "secondary", labelKey: "common.map", pathname: ROUTES.MAP, icon: MapIcon, signedInOnly: false },
+  {
+    kind: "attachments",
+    group: "secondary",
+    labelKey: "common.attachments",
+    pathname: ROUTES.ATTACHMENTS,
+    icon: PaperclipIcon,
+    signedInOnly: true,
+  },
+  { kind: "inbox", group: "secondary", labelKey: "common.inbox", pathname: ROUTES.INBOX, icon: BellIcon, signedInOnly: true },
+  { kind: "archived", group: "secondary", labelKey: "common.archived", pathname: ROUTES.ARCHIVED, icon: ArchiveIcon, signedInOnly: true },
 ] as const;
 
 interface NavPillProps {
@@ -284,22 +301,13 @@ interface NavPillProps {
   to?: string;
   onClick?: () => void;
   active?: boolean;
-  expanded?: boolean;
-  className?: string;
+  compact: boolean;
+  iconOnly?: boolean;
 }
 
-/**
- * The compact navigator is intentionally horizontal. Its 16px glyph plus 6px padding
- * on each side makes the collapsed control an exact 28px square, the same box as the
- * header's compose control. Expanding the label only opens the text track, so the
- * artwork and surface never jump.
- *
- * Actions are separated by 4px; icons and labels by 6px. Below a 230px row the current
- * page stays a filled square with its tooltip, leaving room for the other actions.
- * Timeline's trailing arrow shares its surface, with a separate click target.
- */
-const NavPill = ({ label, icon: Icon, to, onClick, active = false, expanded = false, className }: NavPillProps) => {
+const NavPill = ({ label, icon: Icon, to, onClick, active = false, compact, iconOnly = false }: NavPillProps) => {
   const { setMobileOpen } = useAppSidebar();
+  const hideLabel = compact || iconOnly;
   const props = {
     onClick: () => {
       setMobileOpen(false);
@@ -308,96 +316,148 @@ const NavPill = ({ label, icon: Icon, to, onClick, active = false, expanded = fa
     "aria-label": label,
     "aria-current": active ? ("page" as const) : undefined,
     className: cn(
-      sidebarSurfaceVariants({ role: "navPill" }),
-      SIDEBAR_ROW_FOCUS_CLASSES,
+      hideLabel
+        ? cn(sidebarSurfaceVariants({ role: "navPill" }), SIDEBAR_ROW_FOCUS_CLASSES, iconOnly && "w-full justify-center")
+        : SIDEBAR_ROW_CLASSES,
       sidebarRowStateClasses(active ? "current" : "idle"),
-      className,
     ),
   };
   return (
-    <Tooltip disabled={expanded}>
+    <Tooltip disabled={!hideLabel}>
       <TooltipTrigger render={to ? <Link to={to} {...props} /> : <button type="button" {...props} />}>
         <span className={SIDEBAR_NAV_LEADING_SLOT_CLASSES} aria-hidden="true">
           <Icon className="size-4 opacity-75" strokeWidth={1.8} />
         </span>
-        {/* The control carries its own aria-label; this text is decoration whether or not it is open. */}
-        <span
-          aria-hidden="true"
-          className={cn(
-            "grid min-w-0 grid-cols-[0fr] ps-0 transition-[grid-template-columns,padding] duration-200 ease-out motion-reduce:transition-none",
-            expanded && "@min-[230px]:grid-cols-[1fr] @min-[230px]:ps-1.5",
-          )}
-        >
-          <span className="flex min-w-0 items-center overflow-hidden">
-            <span data-sidebar-label className="shrink-0 truncate text-[12px] leading-5">
-              {label}
-            </span>
+        {!hideLabel && (
+          <span aria-hidden="true" className="truncate">
+            {label}
           </span>
-        </span>
+        )}
       </TooltipTrigger>
-      <TooltipContent side="bottom">{label}</TooltipContent>
+      <TooltipContent side="inline-end">{label}</TooltipContent>
     </Tooltip>
   );
 };
 
-const GlobalNavigation = () => {
+const GlobalNavigation = ({ compact, onToggleCompact, embedded = false }: { compact: boolean; onToggleCompact?: () => void; embedded?: boolean }) => {
   const t = useTranslate();
   const timelineRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const currentUser = useCurrentUser();
   const { setQuickFindOpen } = useAppSidebar();
   const routeKind = getSidebarRouteKind(location.pathname);
-  const timelineActive = routeKind === "home" || routeKind === "explore";
   const destinations = NAV_DESTINATIONS.filter((destination) => currentUser || !destination.signedInOnly);
-  // The current page shows its label; anywhere else, Timeline does.
-  const expandedKind = destinations.find((destination) => destination.kind === routeKind)?.kind ?? "timeline";
-  const navigationPath = (pathname: string) => collectionNavigationPath(pathname, location, currentUser?.username);
+  const primaryDestinations = destinations.filter((destination) => destination.group === "primary");
+  const secondaryDestinations = destinations.filter((destination) => destination.group === "secondary");
+  const ToggleIcon = compact ? PanelLeftOpenIcon : PanelLeftCloseIcon;
+  const toggleLabel = compact ? t("common.expand-sidebar") : t("common.collapse-sidebar");
+  const filter = resolveCollectionRoute(location.pathname).isCollection ? new URLSearchParams(location.search).get("filter") : null;
+  const navigationPath = (pathname: string) => {
+    if (pathname === ROUTES.HOME || pathname === ROUTES.EXPLORE) {
+      const target = collectionPathForLocation(pathname, location.pathname);
+      return filter ? `${target}?${new URLSearchParams({ filter })}` : target;
+    }
+    if (pathname === ROUTES.MAP || pathname === ROUTES.CALENDAR || pathname === ROUTES.ATTACHMENTS) {
+      return collectionNavigationPath(pathname, location, currentUser?.username);
+    }
+    return pathname;
+  };
+  const renderDestination = (destination: (typeof NAV_DESTINATIONS)[number], iconOnly = false) => {
+    const active = destination.kind === routeKind;
+    const showDisplay = active && !compact && !iconOnly && (destination.kind === "home" || destination.kind === "explore");
+    return (
+      <div
+        key={destination.kind}
+        ref={showDisplay ? timelineRef : undefined}
+        className={cn(
+          "min-w-0",
+          showDisplay && "flex items-center rounded-md bg-sidebar-accent text-sidebar-accent-foreground",
+        )}
+      >
+        <NavPill
+          to={navigationPath(destination.pathname)}
+          label={t(destination.labelKey)}
+          icon={destination.icon}
+          active={active}
+          compact={compact}
+          iconOnly={iconOnly}
+        />
+        {showDisplay && <MemoDisplaySettingMenu anchor={timelineRef} />}
+      </div>
+    );
+  };
+  const toggleAction = onToggleCompact ? (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant="ghost"
+            size={compact ? "icon-compact" : "icon-sm"}
+            onClick={onToggleCompact}
+            aria-label={toggleLabel}
+            aria-expanded={!compact}
+          />
+        }
+      >
+        <ToggleIcon className="rtl:rotate-180" />
+      </TooltipTrigger>
+      <TooltipContent side="inline-end">{toggleLabel}</TooltipContent>
+    </Tooltip>
+  ) : null;
 
   return (
     <TooltipProvider>
-      <nav className={cn("@container flex h-7 items-center gap-1", SIDEBAR_RAIL_CLASSES)} aria-label="Primary">
-        <div ref={timelineRef} className={cn("flex shrink-0 items-center rounded-md", timelineActive && sidebarRowStateClasses("current"))}>
-          <NavPill
-            to={navigationPath(ROUTES.HOME)}
-            label={t("common.timeline")}
-            icon={LibraryIcon}
-            active={timelineActive}
-            expanded={expandedKind === "timeline"}
-            className={cn(timelineActive && "rounded-e-none pe-0")}
-          />
-          {timelineActive && <MemoDisplaySettingMenu anchor={timelineRef} />}
-        </div>
-        {destinations.map((destination) => (
-          <NavPill
-            key={destination.kind}
-            to={navigationPath(destination.pathname)}
-            label={t(destination.labelKey)}
-            icon={destination.icon}
-            active={destination.kind === routeKind}
-            expanded={destination.kind === expandedKind}
-          />
-        ))}
-        <NavPill label={t("common.search")} icon={SearchIcon} onClick={() => setQuickFindOpen(true)} className="ms-auto" />
+      <nav
+        className={cn(compact ? "min-h-0 overflow-y-auto" : cn("shrink-0", !embedded && SIDEBAR_RAIL_CLASSES))}
+        aria-label={t("common.browse")}
+      >
+        {!compact && <SidebarSectionHeader action={toggleAction}>{t("common.browse")}</SidebarSectionHeader>}
+        {compact ? (
+          <div className="flex flex-col items-center gap-0.5">
+            {toggleAction}
+            {destinations.map((destination) => renderDestination(destination))}
+            <NavPill label={t("common.search")} icon={SearchIcon} onClick={() => setQuickFindOpen(true)} compact />
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-col gap-0.5">
+              {primaryDestinations.map((destination) => renderDestination(destination))}
+              <NavPill label={t("common.search")} icon={SearchIcon} onClick={() => setQuickFindOpen(true)} compact={false} />
+            </div>
+            {secondaryDestinations.length > 0 && (
+              <div className="mt-1 grid auto-cols-fr grid-flow-col gap-0.5 border-t border-border/70 pt-1">
+                {secondaryDestinations.map((destination) => renderDestination(destination, true))}
+              </div>
+            )}
+          </>
+        )}
       </nav>
     </TooltipProvider>
   );
 };
 
-const AppSidebar = ({ className, hostsTableDetails = true }: { className?: string; hostsTableDetails?: boolean }) => {
+interface AppSidebarProps {
+  className?: string;
+  hostsTableDetails?: boolean;
+  compact?: boolean;
+  onToggleCompact?: () => void;
+}
+
+const AppSidebar = ({ className, hostsTableDetails = true, compact = false, onToggleCompact }: AppSidebarProps) => {
   const t = useTranslate();
+  const location = useLocation();
   const currentUser = useCurrentUser();
   const { setMobileOpen, setTableSidebarHost } = useAppSidebar();
   const isTableDetail = Boolean(useMatch(TABLE_DETAIL_ROUTE_PATTERN));
+  const routeKind = getSidebarRouteKind(location.pathname);
+  const usesCollectionLayout = routeKind === "home" || routeKind === "explore" || routeKind === "archived" || routeKind === "calendar";
   const { canOpen: canCompose, openEditor } = useGlobalMemoEditor();
   return (
-    <aside className={cn("flex h-full w-full select-none flex-col bg-sidebar text-sidebar-foreground", className)}>
-      <div data-sidebar-header className={cn("flex h-13 shrink-0 items-center justify-between gap-2", SIDEBAR_RAIL_CLASSES)}>
-        <SpaceSwitcher className="min-w-0" size="header" />
-        {canCompose && <NewMemoAction onClick={openEditor} />}
-      </div>
-      {isTableDetail ? (
+    <aside className={cn("flex h-full w-full select-none flex-col bg-sidebar pt-2 text-sidebar-foreground", className)}>
+      {(!usesCollectionLayout || compact) && <GlobalNavigation compact={compact} onToggleCompact={onToggleCompact} />}
+      {compact ? null : isTableDetail ? (
         <>
-          <div className={SIDEBAR_RAIL_CLASSES}>
+          <div className={cn("mt-2 border-t border-border/70 pt-2", SIDEBAR_RAIL_CLASSES)}>
             <Button
               variant="ghost"
               size="sm"
@@ -412,13 +472,41 @@ const AppSidebar = ({ className, hostsTableDetails = true }: { className?: strin
         </>
       ) : (
         <>
-          <GlobalNavigation />
-          <div className="mx-3 mt-2 border-t border-border/70" />
-          <div className={cn("min-h-0 flex-1 overflow-y-auto overflow-x-hidden pt-2 pb-3 [scrollbar-width:thin]", SIDEBAR_RAIL_CLASSES)}>
-            <RouteSidebarContent />
+          {!usesCollectionLayout && <div className="mx-3 mt-2 border-t border-border/70" />}
+          <div
+            className={cn(
+              "min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-3 [scrollbar-width:thin]",
+              !usesCollectionLayout && "pt-2",
+              SIDEBAR_RAIL_CLASSES,
+            )}
+          >
+            <RouteSidebarContent
+              collectionNavigation={
+                usesCollectionLayout ? <GlobalNavigation compact={false} onToggleCompact={onToggleCompact} embedded /> : undefined
+              }
+            />
           </div>
-          {!currentUser && (
-            <footer className="shrink-0 border-t border-border/70">
+        </>
+      )}
+      <div className="mt-auto shrink-0">
+        {(!compact || canCompose) && (
+          <footer
+            className={cn(
+              "flex shrink-0 items-center",
+              compact ? "justify-center py-2" : cn("h-13 justify-between gap-2", SIDEBAR_RAIL_CLASSES),
+            )}
+          >
+            {!compact && <SpaceSwitcher className="min-w-0" size="header" />}
+            {canCompose && <NewMemoAction onClick={openEditor} />}
+          </footer>
+        )}
+        {!currentUser && (
+          <footer className="shrink-0 border-t border-border/70">
+            {compact ? (
+              <div className="flex justify-center py-1">
+                <NavPill compact label={t("common.sign-in-to-memos")} icon={UserRoundIcon} to={ROUTES.AUTH} />
+              </div>
+            ) : (
               <Link
                 to={ROUTES.AUTH}
                 onClick={() => setMobileOpen(false)}
@@ -439,10 +527,10 @@ const AppSidebar = ({ className, hostsTableDetails = true }: { className?: strin
                   strokeWidth={1.8}
                 />
               </Link>
-            </footer>
-          )}
-        </>
-      )}
+            )}
+          </footer>
+        )}
+      </div>
     </aside>
   );
 };

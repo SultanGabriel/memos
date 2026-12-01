@@ -9,15 +9,17 @@ import {
   PaletteIcon,
   SettingsIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { matchPath, useLocation } from "react-router-dom";
 import UserAvatar from "@/components/UserAvatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
@@ -44,7 +46,7 @@ interface PreferenceSubmenuProps {
   icon: LucideIcon;
   label: string;
   value: string;
-  options: Array<{ value: string; label: string }>;
+  options: Array<{ value: string; label: string; group?: string }>;
   onChange: (value: string) => void;
   /** Long lists scroll; typing jumps to a match. */
   className?: string;
@@ -72,10 +74,20 @@ const PreferenceSubmenu = ({ icon: Icon, label, value, options, onChange, classN
       className={className}
     >
       <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
-        {options.map((option) => (
-          <DropdownMenuRadioItem key={option.value} value={option.value} closeOnClick>
-            {option.label}
-          </DropdownMenuRadioItem>
+        {options.map((option, index) => (
+          <Fragment key={option.value}>
+            {option.group && option.group !== options[index - 1]?.group && (
+              <>
+                {index > 0 && <DropdownMenuSeparator />}
+                <DropdownMenuLabel inset className="text-muted-foreground">
+                  {option.group}
+                </DropdownMenuLabel>
+              </>
+            )}
+            <DropdownMenuRadioItem value={option.value} closeOnClick>
+              {option.label}
+            </DropdownMenuRadioItem>
+          </Fragment>
         ))}
       </DropdownMenuRadioGroup>
     </DropdownMenuContent>
@@ -119,6 +131,7 @@ const UserPreferenceMenu = () => {
         value={currentTheme}
         options={THEME_OPTIONS}
         onChange={handleThemeChange}
+        className="max-h-80 overflow-y-auto"
       />
       <PreferenceSubmenu
         icon={GlobeIcon}
@@ -157,7 +170,7 @@ const UserMenu = ({ onClose }: { onClose: () => void }) => {
   const handleSignOut = async () => {
     await logout();
     try {
-      const keysToPreserve = ["memos-theme", "memos-locale", "memos-view-setting", "tag-view-as-tree"];
+      const keysToPreserve = ["memos-theme", "memos-locale", "memos-view-setting", "tag-view-as-tree", "app-sidebar-compact"];
       const keysToRemove: string[] = [];
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);

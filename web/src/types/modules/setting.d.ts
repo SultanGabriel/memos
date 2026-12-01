@@ -1,1 +1,1 @@
-type Theme = "system" | "default" | "default-dark" | "paper";
+type Theme = import("@/utils/theme").Theme;

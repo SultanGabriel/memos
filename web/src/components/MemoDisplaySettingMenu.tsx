@@ -198,7 +198,7 @@ function MemoDisplaySettingMenu({ anchor }: Props) {
               aria-label={label}
               className={cn(
                 buttonVariants({ variant: "quiet", size: "icon-compact" }),
-                "w-auto rounded-s-none px-1.5 hover:bg-sidebar-accent data-popup-open:[&_svg]:rotate-180",
+                "w-auto rounded-s-none bg-transparent px-1.5 text-sidebar-accent-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-popup-open:[&_svg]:rotate-180",
               )}
             />
           }

@@ -10,6 +10,27 @@ Add upcoming changes under **Unreleased**, then move them into a new version sec
 
 ### Added
 
+- A complete collection of 20 terminal-inspired app themes, including Ayu Dark and Tokyo Night Storm.
+- A subtle **sx-enhanced** signature in the lower-right corner of the application background.
+
+#### Themes
+
+Memos now includes 20 app-wide themes adapted from established terminal color palettes. They are grouped under **Terminal themes** in the appearance selector and style the complete interface, including navigation, cards, forms, menus, dialogs, status colors, and Tables using **App colors**. The selected theme continues to follow the existing account and browser preference behavior.
+
+| Theme family | Included themes |
+| --- | --- |
+| Ayu | Ayu Dark |
+| Catppuccin | Catppuccin Frappé, Catppuccin Mocha |
+| Moonfly | Moonfly |
+| Night Owl | Night Owl Dark, Night Owl Light |
+| Noctis | Noctis, Noctis Minimus, Noctis Obscuro, Noctis Sereno |
+| Shades of Purple | Shades of Purple |
+| Srcery | Srcery |
+| Tokyo Night | Tokyo Night, Tokyo Night Moon, Tokyo Night Storm |
+| Zenbones | Duckbones, Forestbones Dark, Neobones Dark, Zenburned, Zenwritten Dark |
+
+Night Owl Light provides the collection's light appearance; the other terminal themes use dark palettes.
+
 #### Tables
 
 This fork adds **Tables**, a standalone spreadsheet editor for inventories, expense logs, checklists, and similar lists.
@@ -41,47 +62,18 @@ This fork adds **Tables**, a standalone spreadsheet editor for inventories, expe
 Each table has one sheet and starts with 100 rows and 26 columns. Cells can hold text, numbers, true or false values, and blanks.
 Tables are available on SQLite, MySQL, and PostgreSQL.
 
-#### PLANNED
-- More themes based on terminal colors, i'll provide colors, app wide, they shall be in __SX__AgentBrief under TerminalThemes as following
-  -         
-[colors.primary]
-foreground = "#bfbdb6"
-background = "#0b0e14"
+### Changed
 
-[colors.cursor]
-text = "#0b0e14"
-cursor = "#bfbdb6"
+- The AppSidebar can collapse to an icon rail and keeps primary navigation visible in both modes.
+- The tag tree can sort branches by usage or name and expand or collapse all branches from the Tags menu.
 
-[colors.selection]
-text = "#bfbdb6"
-background = "#1b3a5b"
+### PLANNED
 
-[colors.normal]
-black = "#1e232b"
-red = "#ea6c73"
-green = "#7fd962"
-yellow = "#f9af4f"
-blue = "#53bdfa"
-magenta = "#cda1fa"
-cyan = "#90e1c6"
-white = "#c7c7c7"
-
-[colors.bright]
-black = "#686868"
-red = "#f07178"
-green = "#aad94c"
-yellow = "#ffb454"
-blue = "#59c2ff"
-magenta = "#d2a6ff"
-cyan = "#95e6cb"
-white = "#ffffff"
-
-and will have to be converted to proper style files that memos can use and we can provide here
-
-- memos sidebar, add a way to make it small practically collapse, also make the browse home and explrore select show by default in the bar too not only in the dropdown when clicking that main element there as well as the spaces thingy
-- memos memo better tree mode for tags, like atleast sort by cound and a way to have them auto expanded
+- Surface Space navigation in the expanded sidebar.
+- Tables V2/V3.
 - fixme adapt git tags: use the memos version but add a -sultan or some thing at the end sultan-enhancements instead of our own shit
-- add sultan enhanced p tag atleast or thing at the bottom of expanded sidebar :)
+- fix collapse button and allround rework sidebar bullshit you did
+- update the base shit codebase to latest version and rebase changes probably 
 
 ## v0.1.0 — 2026-10-14
 

@@ -15,7 +15,7 @@ import { useLocalStorage, useOverflowTitle } from "@/hooks";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "@/utils/i18n";
 
-/** Matches the memo outline's indent, the app's other nested rail list. */
+/** A shallow step keeps long tag paths readable inside the narrow sidebar. */
 const INDENT_STEP = 12;
 
 interface TagTreeNode {
@@ -26,12 +26,14 @@ interface TagTreeNode {
 }
 
 interface Props {
-  tagAmounts: [tag: string, amount: number][];
+  tags: TagTreeNode[];
   activeTag?: string;
-  /** Identifies whose tags these are, so expansion persists per tenant rather than per browser. */
-  scope: string;
+  expanded: ReadonlySet<string>;
   onTagClick: (tag: string) => void;
+  onToggle: (path: string) => void;
 }
+
+export type TagTreeOrder = "name" | "usage";
 
 /** Persisted per scope: which branches are open, and the selection already revealed. */
 interface TagTreeExpansion {
@@ -48,14 +50,14 @@ const STRUCTURAL_ROW_CLASSES = cn(sidebarRowStateClasses(), "font-medium text-mu
 export const tagRowAriaLabel = (t: ReturnType<typeof useTranslate>, tag: string, amount: number) =>
   `#${tag}, ${t("setting.tags.used-count", { count: amount })}`;
 
-export const buildTagTree = (tagAmounts: [tag: string, amount: number][]) => {
+export const buildTagTree = (tagAmounts: [tag: string, amount: number][], order: TagTreeOrder = "name") => {
   const root: TagTreeNode = {
     key: "",
     text: "",
     subTags: [],
   };
 
-  for (const [tag, amount] of [...tagAmounts].sort(([left], [right]) => left.localeCompare(right))) {
+  for (const [tag, amount] of tagAmounts) {
     const segments = tag.split("/");
     let parent = root;
     let path = "";
@@ -80,6 +82,22 @@ export const buildTagTree = (tagAmounts: [tag: string, amount: number][]) => {
     });
   }
 
+  const weights = new Map<TagTreeNode, number>();
+  const sortBranch = (node: TagTreeNode): number => {
+    let weight = node.amount ?? 0;
+    for (const child of node.subTags) {
+      weight += sortBranch(child);
+    }
+    node.subTags.sort(
+      (left, right) =>
+        (order === "usage" ? (weights.get(right) ?? 0) - (weights.get(left) ?? 0) : 0) ||
+        left.key.localeCompare(right.key) ||
+        (left.key < right.key ? -1 : Number(left.key > right.key)),
+    );
+    weights.set(node, weight);
+    return weight;
+  };
+  sortBranch(root);
   return root.subTags;
 };
 
@@ -107,13 +125,14 @@ const Chevron = ({ open, className }: { open: boolean; className?: string }) => 
 interface TagItemProps {
   tag: TagTreeNode;
   depth: number;
+  isLast: boolean;
   activeTag?: string;
   expanded: ReadonlySet<string>;
   onTagClick: (tag: string) => void;
   onToggle: (path: string) => void;
 }
 
-const TagItem = ({ tag, depth, activeTag, expanded, onTagClick, onToggle }: TagItemProps) => {
+const TagItem = ({ tag, depth, isLast, activeTag, expanded, onTagClick, onToggle }: TagItemProps) => {
   const t = useTranslate();
   const isTag = tag.amount !== undefined;
   const isActive = activeTag === tag.text;
@@ -137,10 +156,18 @@ const TagItem = ({ tag, depth, activeTag, expanded, onTagClick, onToggle }: TagI
           isTag ? sidebarRowStateClasses(state) : STRUCTURAL_ROW_CLASSES,
           isAncestorOfActiveTag && !isActive && "text-foreground/75",
         )}
-        // Overrides the start half of the box's `px-2`, leaving the trailing 8px intact.
-        // Same 12px step the memo outline indents by.
-        style={{ paddingInlineStart: 8 + depth * INDENT_STEP }}
+        // The first branch connector uses the row's normal inset; deeper levels take a compact step.
+        style={{ paddingInlineStart: 8 + Math.max(0, depth - 1) * INDENT_STEP }}
       >
+        {depth > 0 && (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "relative h-full w-4 shrink-0 text-muted-foreground/30 before:absolute before:start-0 before:top-0 before:border-s before:border-current after:absolute after:start-0 after:top-1/2 after:w-full after:border-t after:border-current",
+              isLast ? "before:h-1/2" : "before:h-full",
+            )}
+          />
+        )}
         {isTag && hasSubTags && (
           // At rest the slot holds the row's # mark like any other tag; pointing at the row
           // (or tabbing into it) swaps in the chevron, so branches only look different while
@@ -195,11 +222,12 @@ const TagItem = ({ tag, depth, activeTag, expanded, onTagClick, onToggle }: TagI
 
       {open && (
         <div className="mt-0.5 flex w-full min-w-0 flex-col gap-0.5" role="group">
-          {tag.subTags.map((subTag) => (
+          {tag.subTags.map((subTag, index) => (
             <TagItem
               key={subTag.text}
               tag={subTag}
               depth={depth + 1}
+              isLast={index === tag.subTags.length - 1}
               activeTag={activeTag}
               expanded={expanded}
               onTagClick={onTagClick}
@@ -212,9 +240,21 @@ const TagItem = ({ tag, depth, activeTag, expanded, onTagClick, onToggle }: TagI
   );
 };
 
-const TagTree = ({ tagAmounts, activeTag, scope, onTagClick }: Props) => {
-  const t = useTranslate();
-  const tags = useMemo(() => buildTagTree(tagAmounts), [tagAmounts]);
+export const useTagTree = (tagAmounts: [string, number][], activeTag: string | undefined, scope: string, enabled: boolean) => {
+  const [order, setOrder] = useLocalStorage<TagTreeOrder>(`tag-tree-order:${scope}`, "name");
+  const tags = useMemo(() => (enabled ? buildTagTree(tagAmounts, order) : []), [enabled, tagAmounts, order]);
+  const branchPaths = useMemo(() => {
+    const paths: string[] = [];
+    const visit = (nodes: TagTreeNode[]) => {
+      for (const node of nodes) {
+        if (node.subTags.length === 0) continue;
+        paths.push(node.text);
+        visit(node.subTags);
+      }
+    };
+    visit(tags);
+    return paths;
+  }, [tags]);
   // Scoped per tenant: the paths are one account's tag names, so another user's profile tree
   // must not decide what your own library shows.
   const [state, setState] = useLocalStorage<TagTreeExpansion>(`tag-tree-expanded:${scope}`, EMPTY_EXPANSION);
@@ -232,6 +272,7 @@ const TagTree = ({ tagAmounts, activeTag, scope, onTagClick }: Props) => {
   // is persisted so this happens once per selection: collapsing afterwards sticks even though the
   // effect runs again on every mount, and re-picking the same tag later reveals it again.
   useEffect(() => {
+    if (!enabled) return;
     setState((current) => {
       if (!activeTag) return current?.revealedFor === undefined ? current : { ...current, revealedFor: undefined };
       if (current?.revealedFor === activeTag) return current;
@@ -241,19 +282,35 @@ const TagTree = ({ tagAmounts, activeTag, scope, onTagClick }: Props) => {
       const missing = parents.some((path) => !paths.includes(path));
       return { expanded: missing ? [...new Set([...paths, ...parents])] : paths, revealedFor: activeTag };
     });
-  }, [activeTag, setState]);
+  }, [activeTag, enabled, setState]);
 
+  return {
+    tags,
+    order,
+    setOrder,
+    expanded,
+    onToggle: handleToggle,
+    canExpandAll: branchPaths.some((path) => !expanded.has(path)),
+    canCollapseAll: expanded.size > 0,
+    expandAll: () => setState((current) => ({ ...current, expanded: branchPaths })),
+    collapseAll: () => setState((current) => ({ ...current, expanded: [] })),
+  };
+};
+
+const TagTree = ({ tags, activeTag, expanded, onTagClick, onToggle }: Props) => {
+  const t = useTranslate();
   return (
     <div className="relative flex h-auto w-full flex-col items-stretch gap-0.5" role="tree" aria-label={t("common.tags")}>
-      {tags.map((tag) => (
+      {tags.map((tag, index) => (
         <TagItem
           key={tag.text}
           tag={tag}
           depth={0}
+          isLast={index === tags.length - 1}
           activeTag={activeTag}
           expanded={expanded}
           onTagClick={onTagClick}
-          onToggle={handleToggle}
+          onToggle={onToggle}
         />
       ))}
     </div>

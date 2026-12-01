@@ -1,7 +1,16 @@
 import { Monitor, Moon, Palette, Sun } from "lucide-react";
 import type { ReactElement } from "react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { loadTheme, THEME_OPTIONS } from "@/utils/theme";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { APP_THEME_OPTIONS, loadTheme, TERMINAL_THEME_OPTIONS, THEME_OPTIONS } from "@/utils/theme";
 
 interface ThemeSelectProps {
   value?: string;
@@ -16,6 +25,8 @@ const THEME_ICONS: Record<string, ReactElement> = {
   "default-dark": <Moon className="w-4 h-4" />,
   paper: <Palette className="w-4 h-4" />,
 };
+
+const getThemeIcon = (theme: string) => THEME_ICONS[theme] ?? <Palette className="w-4 h-4" />;
 
 const ThemeSelect = ({ value, onValueChange, className, compact = false }: ThemeSelectProps = {}) => {
   const currentTheme = value || "system";
@@ -34,19 +45,34 @@ const ThemeSelect = ({ value, onValueChange, className, compact = false }: Theme
     <Select value={currentTheme} items={THEME_OPTIONS} onValueChange={handleThemeChange}>
       <SelectTrigger className={className}>
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          {compact && THEME_ICONS[currentTheme]}
+          {compact && getThemeIcon(currentTheme)}
           {compact ? <span className="truncate">{triggerLabel}</span> : <SelectValue className="truncate" placeholder="Select theme" />}
         </div>
       </SelectTrigger>
-      <SelectContent>
-        {THEME_OPTIONS.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            <div className="flex items-center gap-2">
-              {THEME_ICONS[option.value]}
-              <span>{option.label}</span>
-            </div>
-          </SelectItem>
-        ))}
+      <SelectContent className="max-h-80">
+        <SelectGroup>
+          <SelectLabel>App themes</SelectLabel>
+          {APP_THEME_OPTIONS.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              <div className="flex items-center gap-2">
+                {getThemeIcon(option.value)}
+                <span>{option.label}</span>
+              </div>
+            </SelectItem>
+          ))}
+        </SelectGroup>
+        <SelectSeparator />
+        <SelectGroup>
+          <SelectLabel>Terminal themes</SelectLabel>
+          {TERMINAL_THEME_OPTIONS.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              <div className="flex items-center gap-2">
+                {getThemeIcon(option.value)}
+                <span>{option.label}</span>
+              </div>
+            </SelectItem>
+          ))}
+        </SelectGroup>
       </SelectContent>
     </Select>
   );
