@@ -1,0 +1,45 @@
+/* Palette: __SX__AgentBrief/TerminalThemes/tokyo-night-moon.toml */
+:root {
+  --background: #222436;
+  --foreground: #c8d3f5;
+  --card: color-mix(in srgb, #1b1d2b 88%, #444a73);
+  --card-foreground: var(--foreground);
+  --popover: color-mix(in srgb, #1b1d2b 72%, #444a73);
+  --popover-foreground: var(--foreground);
+  --primary: #82aaff;
+  --primary-foreground: var(--background);
+  --secondary: #1b1d2b;
+  --secondary-foreground: var(--foreground);
+  --muted: #1b1d2b;
+  --muted-foreground: color-mix(in srgb, var(--foreground) 72%, #444a73);
+  --accent: #2d3f76;
+  --accent-foreground: #c8d3f5;
+  --destructive: #ff757f;
+  --destructive-foreground: var(--background);
+  --success: #c3e88d;
+  --success-foreground: var(--background);
+  --warning: #ffc777;
+  --warning-foreground: var(--background);
+  --border: color-mix(in srgb, #444a73 78%, var(--foreground));
+  --input: color-mix(in srgb, #444a73 62%, var(--foreground));
+  --ring: var(--primary);
+  --overlay: #1b1d2b;
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --shadow-xs: 0 1px 3px color-mix(in srgb, var(--overlay) 35%, transparent);
+  --shadow-sm: 0 1px 3px color-mix(in srgb, var(--overlay) 50%, transparent);
+  --shadow: var(--shadow-sm);
+  --shadow-md: 0 2px 6px color-mix(in srgb, var(--overlay) 55%, transparent);
+  --shadow-lg: 0 4px 10px color-mix(in srgb, var(--overlay) 60%, transparent);
+  --shadow-xl: 0 8px 16px color-mix(in srgb, var(--overlay) 65%, transparent);
+  --shadow-2xl: 0 12px 32px color-mix(in srgb, var(--overlay) 70%, transparent);
+  --shadow-float: var(--shadow-sm), var(--shadow-xl);
+}
+
+::selection {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
